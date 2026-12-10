@@ -5,6 +5,7 @@ import typer
 from idpa.cli.commands.dev import dev
 from idpa.cli.commands.main import main
 from idpa.cli.commands.pilot import pilot
+from idpa.cli.commands.test import test
 from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.lib.dev import IS_DEV
 
@@ -33,3 +34,6 @@ app.command()(pilot)
 
 if IS_DEV:
     app.command()(dev)
+    app.command(
+        context_settings={"allow_extra_args": True, "ignore_unknown_options": True}
+    )(test)
