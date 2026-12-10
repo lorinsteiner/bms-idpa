@@ -17,11 +17,11 @@ def init_parameters(initialization: Initialization, activation: Activation, modu
                 nn.init.kaiming_normal_(module.weight, nonlinearity=_map(activation), generator=generator)
             case Initialization.XAVIER:
                 # U[-sqrt(6/(n_in+n_out)), +sqrt(6/(n_in+n_out))]
-                nn.init.xavier_uniform_(module.weight)
+                nn.init.xavier_uniform_(module.weight, generator=generator)
             case Initialization.NAIVE:
                 # U[-1/sqrt(n_in), +1/sqrt(n_in)]
                 limit = 1 / math.sqrt(module.in_features)
-                nn.init.uniform_(module.weight, -limit, limit)
+                nn.init.uniform_(module.weight, -limit, limit, generator=generator)
         nn.init.zeros_(module.bias)
 
 def _map(activation: Activation) -> _NonlinearityType:
