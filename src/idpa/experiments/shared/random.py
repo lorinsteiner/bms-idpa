@@ -1,4 +1,5 @@
 import numpy as np
+import torch
 
 seeds = [
     6137782349153105191,
@@ -8,8 +9,8 @@ seeds = [
     1815694167437614983
 ]
 
-def random_number_generators():
-    """Only use for own implementation of neural network"""
-    return [
-        np.random.default_rng(seed) for seed in seeds
-    ]
+def enable_determinism() -> None:
+    """Enforce deterministic PyTorch algorithms for reproducible experiments."""
+    torch.use_deterministic_algorithms(True)
+    torch.backends.cudnn.benchmark = False
+
