@@ -20,7 +20,7 @@ baseline = Variant(
     lossFunction=Loss.CROSS_ENTROPY,
 )
 
-# K1 to K12: variants
+# K1 to K11: variants
 variants: list[Variant] = [
     baseline,                                                                                                      # K0
     replace(baseline, activation=Activation.RELU, initialization=Initialization.XAVIER),                           # K1
