@@ -23,18 +23,16 @@ class NeuralNetwork(nn.Module):
         self.layers.append(nn.Flatten())
 
         allLayers = variant.allLayers()
-        lastHiddenIndex = len(allLayers) - 1
+        outputIndex = len(allLayers) - 1
         prevLayer: int | None = None
 
         for index, layer in enumerate(allLayers):
             if prevLayer is None:
                 prevLayer = layer
                 continue
-            if index == lastHiddenIndex:
-                continue
 
             self.layers.append(nn.Linear(prevLayer, layer))
-            if index != lastHiddenIndex - 1:
+            if index != outputIndex:
                 self.layers.append(activation_module(variant.activation))
 
             prevLayer = layer
