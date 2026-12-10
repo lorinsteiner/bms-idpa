@@ -1,3 +1,4 @@
+import torch
 from idpa.lib.ai.neuralnetwork.initialization import init_parameters
 from idpa.lib.ai.neuralnetwork.activations import activation_module
 from torch import nn
@@ -6,10 +7,16 @@ from idpa.lib.ai.neuralnetwork.variant import Variant
 
 class NeuralNetwork(nn.Module):
 
-    def __init__(self, variant: Variant):
+    def __init__(self, variant: Variant, id: str, seed: int):
         super().__init__()
 
         super().to(variant.device)
+
+        self.variant = variant
+        self.id = id
+        self.seed = seed
+
+        self.generator = torch.Generator().manual_seed(seed)
 
         # layer initialization
         self.layers = nn.Sequential()
@@ -35,7 +42,7 @@ class NeuralNetwork(nn.Module):
         # nn.CrossEntropyLoss internally applies softmax, so no additional nn.Softmax is necessary
 
         # parameter initialization
-        self.apply(lambda module : init_parameters(variant.initialization, variant.activation, module))
+        self.apply(lambda module : init_parameters(variant.initialization, variant.activation, module, self.generator))
 
     def forward(self, x):
         return self.layers(x)

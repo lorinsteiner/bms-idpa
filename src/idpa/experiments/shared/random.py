@@ -1,4 +1,4 @@
-from idpa.lib.math.random import Random
+import numpy as np
 
 seeds = [
     6137782349153105191,
@@ -8,7 +8,8 @@ seeds = [
     1815694167437614983
 ]
 
-def randoms():
+def random_number_generators():
+    """Only use for own implementation of neural network"""
     return [
-        Random(seed=seed) for seed in seeds
+        np.random.default_rng(seed) for seed in seeds
     ]
