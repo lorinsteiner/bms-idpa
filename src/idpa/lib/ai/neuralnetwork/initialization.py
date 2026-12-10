@@ -1,4 +1,3 @@
-import numpy as np
 import math
 from torch.nn.init import _NonlinearityType
 from idpa.lib.ai.neuralnetwork.activations import Activation
