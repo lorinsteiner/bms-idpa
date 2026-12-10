@@ -1,6 +1,7 @@
 import numpy as np
 
 class Random:
+    """Only use this class outside of the neural network, when it is not possible to use the PyTorch random number generator."""
 
     def __init__(self, seed: int | None = None):
         self.generator = np.random.default_rng(seed)
