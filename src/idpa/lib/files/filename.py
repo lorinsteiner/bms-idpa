@@ -1,5 +1,6 @@
-from datetime import datetime, timezone
 from idpa.lib.datetime import timestamp
 
-def file_name(prefix: str, extension: str):
-    return f"{prefix}_{timestamp()}.{extension}"
+
+def filename(prefix: str, extension: str) -> str:
+    clean_extension = extension.strip(".")
+    return f"{prefix}_{timestamp()}.{clean_extension}"

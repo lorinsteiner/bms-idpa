@@ -47,12 +47,12 @@ def append_csv_row(
     row: Any,
 ) -> Path:
     """Append a single dataclass instance or mapping to a CSV file."""
-    resolved_fieldnames = _to_fieldnames(row)
+    fieldnames = _to_fieldnames(row)
     ensure_dir(path.parent)
     write_header = not path.exists() or path.stat().st_size == 0
 
     with path.open("a", newline="", encoding=DEFAULT_ENCODING) as file:
-        writer = csv.DictWriter(file, fieldnames=resolved_fieldnames)
+        writer = csv.DictWriter(file, fieldnames)
         if write_header:
             writer.writeheader()
         writer.writerow(_to_row_dict(row))
