@@ -12,7 +12,7 @@ SGD_MOMENTUM = 0.9
 # K0: baseline model
 baseline = Variant(
     inputLayer=28 * 28,
-    hiddenLayers=[128, 128],
+    hiddenLayers=[128] * 2,
     outputLayer=10,
     activation=Activation.RELU,
     initialization=Initialization.HE,
@@ -30,8 +30,8 @@ variants: list[Variant] = [
     replace(baseline, activation=Activation.TANH, initialization=Initialization.XAVIER),                           # K5
     replace(baseline, hiddenLayers=[128]),                                                                         # K6: 1 hidden layer
     replace(baseline, hiddenLayers=[128] * 4),                                                                     # K7: 4 hidden layers
-    replace(baseline, hiddenLayers=[32, 32]),                                                                      # K8: width 32
-    replace(baseline, hiddenLayers=[512, 512]),                                                                    # K9: width 512
+    replace(baseline, hiddenLayers=[32] * 2),                                                                      # K8: width 32
+    replace(baseline, hiddenLayers=[512] * 2),                                                                     # K9: width 512
     replace(baseline, optimization=Optimization(OptimizationType.SGD, SGD_LEARNING_RATE)),                         # K10
     replace(baseline, optimization=Optimization(OptimizationType.SGD, SGD_LEARNING_RATE, momentum=SGD_MOMENTUM)),  # K11
 ]
