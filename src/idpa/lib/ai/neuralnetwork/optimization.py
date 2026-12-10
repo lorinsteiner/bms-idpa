@@ -1,8 +1,10 @@
 from collections.abc import Iterable
+from dataclasses import dataclass
 from enum import StrEnum
 import torch
 from torch import nn
 
+@dataclass(frozen=True)
 class Optimization:
     type: OptimizationType
     learning_rate: float
