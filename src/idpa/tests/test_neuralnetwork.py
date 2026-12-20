@@ -39,3 +39,27 @@ def test_parameter_counts_match_documentation(
     nn = NeuralNetwork(variants[variant_index], id=variant_id, seed=42)
 
     assert _count_parameters(nn) == expected_params
+
+@pytest.mark.parametrize(
+    ("variant_index", "expected_activation", "expected_initialization"),
+    [
+        pytest.param(0, "ReLU", "He", id="K0-baseline"),
+        pytest.param(1, "ReLU", "Xavier", id="K1-relu-xavier"),
+        pytest.param(2, "Sigmoid", "He", id="K2-sigmoid-he"),
+        pytest.param(3, "Sigmoid", "Xavier", id="K3-sigmoid-xavier"),
+        pytest.param(4, "Tanh", "He", id="K4-tanh-he"),
+        pytest.param(5, "Tanh", "Xavier", id="K5-tanh-xavier"),
+    ],
+)
+def test_neuralnetwork_properties(
+    variant_index: int,
+    expected_activation: str,
+    expected_initialization: str,
+) -> None:
+    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+
+    # Test activation function
+    assert nn.variant.activation.value == expected_activation
+
+    # Test initialization method
+    assert nn.variant.initialization.value == expected_initialization
