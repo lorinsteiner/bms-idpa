@@ -1,5 +1,6 @@
 import pytest
 
+from torch import nn
 from idpa.experiments.shared import settings
 from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
@@ -36,30 +37,35 @@ def test_parameter_counts_match_documentation(
     variant_id: str,
     expected_params: int,
 ) -> None:
-    nn = NeuralNetwork(variants[variant_index], id=variant_id, seed=42)
+    model = NeuralNetwork(variants[variant_index], id=variant_id, seed=42)
 
-    assert _count_parameters(nn) == expected_params
+    assert _count_parameters(model) == expected_params
 
 @pytest.mark.parametrize(
     ("variant_index", "expected_activation", "expected_initialization"),
     [
-        pytest.param(0, "ReLU", "He", id="K0-baseline"),
-        pytest.param(1, "ReLU", "Xavier", id="K1-relu-xavier"),
-        pytest.param(2, "Sigmoid", "He", id="K2-sigmoid-he"),
-        pytest.param(3, "Sigmoid", "Xavier", id="K3-sigmoid-xavier"),
-        pytest.param(4, "Tanh", "He", id="K4-tanh-he"),
-        pytest.param(5, "Tanh", "Xavier", id="K5-tanh-xavier"),
+        pytest.param(0, nn.ReLU, "He", id="K0-baseline"),
+        pytest.param(1, nn.ReLU, "Xavier", id="K1-relu-xavier"),
+        pytest.param(2, nn.Sigmoid, "He", id="K2-sigmoid-he"),
+        pytest.param(3, nn.Sigmoid, "Xavier", id="K3-sigmoid-xavier"),
+        pytest.param(4, nn.Tanh, "He", id="K4-tanh-he"),
+        pytest.param(5, nn.Tanh, "Xavier", id="K5-tanh-xavier"),
     ],
 )
 def test_neuralnetwork_properties(
     variant_index: int,
-    expected_activation: str,
+    expected_activation: type[nn.Module],
     expected_initialization: str,
 ) -> None:
-    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    model = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
 
-    # Test activation function
-    assert nn.variant.activation.value == expected_activation
+    assert model.variant.initialization.value == expected_initialization
 
-    # Test initialization method
-    assert nn.variant.initialization.value == expected_initialization
+    assert [type(layer) for layer in model.layers] == [
+        nn.Flatten,
+        nn.Linear,
+        expected_activation,
+        nn.Linear,
+        expected_activation,
+        nn.Linear,
+    ]
