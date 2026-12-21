@@ -30,6 +30,7 @@ def _fake_raw_train() -> pd.DataFrame:
 
 
 def test_split_function_is_stratified_disjoint_and_complete() -> None:
+    """Each class gives VALIDATION_PER_CLASS rows to validation; no row is lost."""
     raw = _fake_raw_train()
     train, validation = split_train_validation(raw, seed=1)
 
@@ -46,6 +47,7 @@ def test_split_function_is_stratified_disjoint_and_complete() -> None:
 
 
 def test_split_function_is_reproducible() -> None:
+    """The same seed gives the same split, a different seed a different one."""
     raw = _fake_raw_train()
     train_a, validation_a = split_train_validation(raw, seed=1)
     train_b, validation_b = split_train_validation(raw, seed=1)
@@ -80,6 +82,7 @@ def test_split_sizes_and_class_counts(
     size: int,
     per_class: int,
 ) -> None:
+    """The committed split files have the expected sizes and are stratified."""
     ds = datasets[split]
     counts = torch.bincount(ds.labels, minlength=NUM_CLASSES)
 
@@ -90,6 +93,7 @@ def test_split_sizes_and_class_counts(
 
 @pytest.mark.parametrize("path", [TRAIN_CSV, VALIDATION_CSV, TEST_CSV])
 def test_split_files_are_real_csvs_not_lfs_pointers(path: Path) -> None:
+    """The committed split files are real CSVs, not Git LFS pointer files."""
     with path.open("r", encoding="utf-8") as file:
         first_line = file.readline()
 
@@ -99,6 +103,7 @@ def test_split_files_are_real_csvs_not_lfs_pointers(path: Path) -> None:
 
 
 def test_item_format(datasets: dict[str, FashionMnistDataset]) -> None:
+    """An item is a scaled, flattened float32 image and a long class index."""
     image, label = datasets["train"][0]
 
     assert image.shape == (784,)
@@ -110,6 +115,7 @@ def test_item_format(datasets: dict[str, FashionMnistDataset]) -> None:
 
 
 def test_train_shuffle_is_reproducible() -> None:
+    """The train order depends only on the run seed."""
     _, labels_a = next(iter(create_data_loaders(seed=1).train))
     _, labels_b = next(iter(create_data_loaders(seed=1).train))
     _, labels_c = next(iter(create_data_loaders(seed=2).train))
@@ -119,6 +125,7 @@ def test_train_shuffle_is_reproducible() -> None:
 
 
 def test_validation_and_test_order_is_fixed() -> None:
+    """Validation and test are not shuffled, whatever the seed."""
     loaders_a = create_data_loaders(seed=1)
     loaders_b = create_data_loaders(seed=2)
 
@@ -126,3 +133,17 @@ def test_validation_and_test_order_is_fixed() -> None:
         _, labels_a = next(iter(getattr(loaders_a, name)))
         _, labels_b = next(iter(getattr(loaders_b, name)))
         assert torch.equal(labels_a, labels_b), name
+
+
+def test_dataset_explains_lfs_pointer_files(tmp_path: Path) -> None:
+    """Loading a Git LFS pointer file fails with a hint instead of a KeyError."""
+    pointer = tmp_path / "train.csv"
+    pointer.write_text(
+        "version https://git-lfs.github.com/spec/v1\n"
+        "oid sha256:0000000000000000000000000000000000000000000000000000000000000000\n"
+        "size 110893799\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="git lfs pull"):
+        FashionMnistDataset(pointer)
