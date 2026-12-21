@@ -1,0 +1,86 @@
+from pathlib import Path
+
+import pytest
+import torch
+
+from idpa.experiments.shared.dataset.fashion_mnist import FashionMnistDataset
+from idpa.experiments.shared.dataset.loaders import create_data_loaders
+from idpa.experiments.shared.dataset.split import (
+    TEST_CSV,
+    TRAIN_CSV,
+    VALIDATION_CSV,
+)
+
+NUM_CLASSES = 10
+
+
+@pytest.fixture(scope="module")
+def datasets() -> dict[str, FashionMnistDataset]:
+    """Load each split once for all tests in this file."""
+    return {
+        "train": FashionMnistDataset(TRAIN_CSV),
+        "validation": FashionMnistDataset(VALIDATION_CSV),
+        "test": FashionMnistDataset(TEST_CSV),
+    }
+
+
+@pytest.mark.parametrize(
+    ("split", "size", "per_class"),
+    [
+        ("train", 50_000, 5_000),
+        ("validation", 10_000, 1_000),
+        ("test", 10_000, 1_000),
+    ],
+)
+def test_split_sizes_and_class_counts(
+    datasets: dict[str, FashionMnistDataset],
+    split: str,
+    size: int,
+    per_class: int,
+) -> None:
+    ds = datasets[split]
+    counts = torch.bincount(ds.labels, minlength=NUM_CLASSES)
+
+    assert len(ds) == size
+    assert len(counts) == NUM_CLASSES
+    assert (counts == per_class).all()
+
+
+@pytest.mark.parametrize("path", [TRAIN_CSV, VALIDATION_CSV, TEST_CSV])
+def test_split_files_are_real_csvs_not_lfs_pointers(path: Path) -> None:
+    with path.open("r", encoding="utf-8") as file:
+        first_line = file.readline()
+
+    assert first_line.startswith("label,pixel1,"), (
+        f"{path} is not the real CSV. Install Git LFS and run `git lfs pull`."
+    )
+
+
+def test_item_format(datasets: dict[str, FashionMnistDataset]) -> None:
+    image, label = datasets["train"][0]
+
+    assert image.shape == (784,)
+    assert image.dtype == torch.float32
+    assert image.min() >= 0.0
+    assert image.max() <= 1.0
+    assert label.dtype == torch.long
+    assert 0 <= label.item() < NUM_CLASSES
+
+
+def test_train_shuffle_is_reproducible() -> None:
+    _, labels_a = next(iter(create_data_loaders(seed=1).train))
+    _, labels_b = next(iter(create_data_loaders(seed=1).train))
+    _, labels_c = next(iter(create_data_loaders(seed=2).train))
+
+    assert torch.equal(labels_a, labels_b)
+    assert not torch.equal(labels_a, labels_c)
+
+
+def test_validation_and_test_order_is_fixed() -> None:
+    loaders_a = create_data_loaders(seed=1)
+    loaders_b = create_data_loaders(seed=2)
+
+    for name in ("validation", "test"):
+        _, labels_a = next(iter(getattr(loaders_a, name)))
+        _, labels_b = next(iter(getattr(loaders_b, name)))
+        assert torch.equal(labels_a, labels_b), name
