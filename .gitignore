@@ -170,3 +170,9 @@ __marimo__/
 
 # Ignore build outputs
 **/__pycache__/
+
+# Raw data
+data/raw/
+
+# PyCharm
+.idea/
