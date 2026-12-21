@@ -6,7 +6,8 @@ from idpa.lib.files import read_csv_dataframe
 SPLIT_SEED = 20261221
 VALIDATION_PER_CLASS = 1000
 
-DATA_DIR = Path("data")
+PROJECT_ROOT = Path(__file__).resolve().parents[5]
+DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 RAW_TRAIN_CSV = RAW_DIR / "fashion-mnist_train.csv"
 RAW_TEST_CSV = RAW_DIR / "fashion-mnist_test.csv"
