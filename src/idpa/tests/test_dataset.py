@@ -1,5 +1,6 @@
 from pathlib import Path
 
+import pandas as pd
 import pytest
 import torch
 
@@ -9,9 +10,50 @@ from idpa.experiments.shared.dataset.split import (
     TEST_CSV,
     TRAIN_CSV,
     VALIDATION_CSV,
+    VALIDATION_PER_CLASS,
+    split_train_validation,
 )
 
 NUM_CLASSES = 10
+FAKE_ROWS_PER_CLASS = 1_200
+
+
+def _fake_raw_train() -> pd.DataFrame:
+    """Small stand-in for the raw training CSV; `pixel1` is a unique row id."""
+    rows = NUM_CLASSES * FAKE_ROWS_PER_CLASS
+    return pd.DataFrame(
+        {
+            "label": [i % NUM_CLASSES for i in range(rows)],
+            "pixel1": range(rows),
+        }
+    )
+
+
+def test_split_function_is_stratified_disjoint_and_complete() -> None:
+    raw = _fake_raw_train()
+    train, validation = split_train_validation(raw, seed=1)
+
+    assert (validation["label"].value_counts() == VALIDATION_PER_CLASS).all()
+    assert len(validation["label"].value_counts()) == NUM_CLASSES
+    assert (
+        train["label"].value_counts() == FAKE_ROWS_PER_CLASS - VALIDATION_PER_CLASS
+    ).all()
+
+    train_ids = set(train["pixel1"])
+    validation_ids = set(validation["pixel1"])
+    assert train_ids.isdisjoint(validation_ids)
+    assert train_ids | validation_ids == set(raw["pixel1"])
+
+
+def test_split_function_is_reproducible() -> None:
+    raw = _fake_raw_train()
+    train_a, validation_a = split_train_validation(raw, seed=1)
+    train_b, validation_b = split_train_validation(raw, seed=1)
+    _, validation_c = split_train_validation(raw, seed=2)
+
+    assert train_a.equals(train_b)
+    assert validation_a.equals(validation_b)
+    assert set(validation_a["pixel1"]) != set(validation_c["pixel1"])
 
 
 @pytest.fixture(scope="module")
