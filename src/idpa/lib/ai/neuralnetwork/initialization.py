@@ -23,7 +23,7 @@ def init_parameters(initialization: Initialization, activation: Activation, modu
             case Initialization.NAIVE:
                 # U[-1/sqrt(n_in), +1/sqrt(n_in)] → Var = 1/(3·n_in)
                 limit = 1 / math.sqrt(n_in)
-        nn.init.normal_(module.weight, -limit, limit, generator=generator)
+        nn.init.normal_(module.weight, mean=0, std=limit, generator=generator)
         nn.init.zeros_(module.bias)
 
 def _map(activation: Activation) -> _NonlinearityType:
