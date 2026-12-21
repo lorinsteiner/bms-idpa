@@ -11,13 +11,22 @@ BATCH_SIZE = 64
 
 @dataclass(frozen=True)
 class FashionMnistLoaders:
+    """The data loaders for one run, named so train, validation and test can't be
+    mixed up."""
+
     train: DataLoader
     validation: DataLoader
     test: DataLoader
 
 
 def create_data_loaders(seed: int) -> FashionMnistLoaders:
-    train = FashionMnistDataset(TRAIN_CSV)
+    """Create the train, validation and test loaders for one run.
+
+    Only the train loader is shuffled. It uses its own generator seeded with `seed`,
+    so the order of every epoch depends only on the run seed. Validation and test
+    keep a fixed order.
+    """
+    train =FashionMnistDataset(TRAIN_CSV)
     validation = FashionMnistDataset(VALIDATION_CSV)
     test = FashionMnistDataset(TEST_CSV)
 
