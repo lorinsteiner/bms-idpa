@@ -21,16 +21,28 @@ baseline = Variant(
 
 # K1 to K11: variants
 variants: list[Variant] = [
-    baseline,                                                                                                      # K0
-    replace(baseline, activation=Activation.RELU, initialization=Initialization.XAVIER),                           # K1
-    replace(baseline, activation=Activation.SIGMOID, initialization=Initialization.HE),                            # K2
-    replace(baseline, activation=Activation.SIGMOID, initialization=Initialization.XAVIER),                        # K3
-    replace(baseline, activation=Activation.TANH, initialization=Initialization.HE),                               # K4
-    replace(baseline, activation=Activation.TANH, initialization=Initialization.XAVIER),                           # K5
-    replace(baseline, hiddenLayers=[128]),                                                                         # K6: 1 hidden layer
-    replace(baseline, hiddenLayers=[128] * 4),                                                                     # K7: 4 hidden layers
-    replace(baseline, hiddenLayers=[32] * 2),                                                                      # K8: width 32
-    replace(baseline, hiddenLayers=[512] * 2),                                                                     # K9: width 512
-    replace(baseline, optimization=Optimization(OptimizationType.SGD, 0.01)),                                      # K10
-    replace(baseline, optimization=Optimization(OptimizationType.SGD, 0.001, momentum=0.9)),                       # K11
+    baseline,  # K0
+    replace(
+        baseline, activation=Activation.RELU, initialization=Initialization.XAVIER
+    ),  # K1
+    replace(
+        baseline, activation=Activation.SIGMOID, initialization=Initialization.HE
+    ),  # K2
+    replace(
+        baseline, activation=Activation.SIGMOID, initialization=Initialization.XAVIER
+    ),  # K3
+    replace(
+        baseline, activation=Activation.TANH, initialization=Initialization.HE
+    ),  # K4
+    replace(
+        baseline, activation=Activation.TANH, initialization=Initialization.XAVIER
+    ),  # K5
+    replace(baseline, hiddenLayers=[128]),  # K6: 1 hidden layer
+    replace(baseline, hiddenLayers=[128] * 4),  # K7: 4 hidden layers
+    replace(baseline, hiddenLayers=[32] * 2),  # K8: width 32
+    replace(baseline, hiddenLayers=[512] * 2),  # K9: width 512
+    replace(baseline, optimization=Optimization(OptimizationType.SGD, 0.01)),  # K10
+    replace(
+        baseline, optimization=Optimization(OptimizationType.SGD, 0.001, momentum=0.9)
+    ),  # K11
 ]

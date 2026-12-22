@@ -1,10 +1,12 @@
 from enum import StrEnum
 from torch import nn
 
+
 class Activation(StrEnum):
     RELU = "ReLU"
     SIGMOID = "Sigmoid"
     TANH = "Tanh"
+
 
 def activation_module(activation: Activation):
     match activation:

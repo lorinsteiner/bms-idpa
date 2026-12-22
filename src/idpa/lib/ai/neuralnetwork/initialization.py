@@ -4,12 +4,19 @@ from idpa.lib.ai.neuralnetwork.activations import Activation
 from torch import nn, Generator
 from enum import StrEnum
 
+
 class Initialization(StrEnum):
     HE = "He"
     XAVIER = "Xavier"
     NAIVE = "Naive"
 
-def init_parameters(initialization: Initialization, activation: Activation, module: nn.Module, generator: Generator):
+
+def init_parameters(
+    initialization: Initialization,
+    activation: Activation,
+    module: nn.Module,
+    generator: Generator,
+):
     if isinstance(module, nn.Linear):
         n_in = module.in_features
         n_out = module.out_features
@@ -26,11 +33,12 @@ def init_parameters(initialization: Initialization, activation: Activation, modu
         nn.init.normal_(module.weight, mean=0, std=limit, generator=generator)
         nn.init.zeros_(module.bias)
 
+
 def _map(activation: Activation) -> _NonlinearityType:
     match activation:
         case Activation.RELU:
-            return 'relu'
+            return "relu"
         case Activation.SIGMOID:
-            return 'sigmoid'
+            return "sigmoid"
         case Activation.TANH:
-            return 'tanh'
+            return "tanh"

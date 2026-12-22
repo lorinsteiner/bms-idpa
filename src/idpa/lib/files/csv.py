@@ -14,7 +14,9 @@ def _to_row_dict(row: Any) -> dict[str, Any]:
         return asdict(row)
     if isinstance(row, Mapping):
         return dict(row)
-    raise TypeError(f"CSV row must be a dataclass instance or mapping, got {type(row).__name__}.")
+    raise TypeError(
+        f"CSV row must be a dataclass instance or mapping, got {type(row).__name__}."
+    )
 
 
 def _to_fieldnames(row: Any) -> list[str]:

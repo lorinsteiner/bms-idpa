@@ -31,7 +31,9 @@ def run_csv_path(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
     prefix = f"{variant_id}_seed-{seed}"
-    return experiment_output_dir(experiment, output_dir=output_dir) / filename(prefix, "csv")
+    return experiment_output_dir(experiment, output_dir=output_dir) / filename(
+        prefix, "csv"
+    )
 
 
 def summary_csv_path(

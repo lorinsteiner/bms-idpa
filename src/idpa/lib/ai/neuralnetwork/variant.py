@@ -5,6 +5,7 @@ from idpa.lib.ai.neuralnetwork.initialization import Initialization
 from idpa.lib.ai.neuralnetwork.activations import Activation
 from dataclasses import dataclass
 
+
 @dataclass(frozen=True)
 class Variant:
     inputLayer: int
@@ -15,8 +16,6 @@ class Variant:
     optimization: Optimization
     lossFunction: Loss
     device: torch.Device
-    
+
     def allLayers(self):
         return [self.inputLayer] + self.hiddenLayers + [self.outputLayer]
-
-
