@@ -4,7 +4,7 @@ import torch
 from torch.utils.data import DataLoader
 
 from idpa.experiments.shared.dataset.fashion_mnist import FashionMnistDataset
-from idpa.experiments.shared.dataset.split import TRAIN_CSV, VALIDATION_CSV, TEST_CSV
+from idpa.experiments.shared.dataset.split import TEST_CSV, TRAIN_CSV, VALIDATION_CSV
 
 BATCH_SIZE = 32
 
