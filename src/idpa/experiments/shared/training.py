@@ -1,50 +1,76 @@
 import time
 from dataclasses import dataclass
-from pathlib import Path
 
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
 from idpa.experiments.shared.dataset.loaders import create_data_loaders
-from idpa.experiments.shared.output import (
-    DEFAULT_OUTPUT_DIR,
-    EpochResult,
-    ExperimentType,
-    run_csv_path,
-    save_run_epochs,
-)
+from idpa.experiments.shared.output import EpochResult
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
-from idpa.lib.ai.neuralnetwork.optimization import optimizer
+from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 from idpa.lib.ai.neuralnetwork.variant import Variant
 
 
 @dataclass(frozen=True)
-class Evaluation:
+class Metrics:
     """Mean loss and accuracy (fraction 0-1) of a model over one dataset."""
 
     loss: float
     accuracy: float
 
 
+class MetricsTracker:
+    """Accumulates loss and correct predictions over the batches of one pass."""
+
+    def __init__(self) -> None:
+        self.summed_loss = 0.0
+        self.correct_predictions_count = 0
+        self.image_count = 0
+
+    def update(
+        self, batch_loss: torch.Tensor, outputs: torch.Tensor, labels: torch.Tensor
+    ) -> None:
+        """Add one batch. The loss is weighted by the batch size, because the last
+        batch of an epoch can be smaller than the others."""
+        batch_size = len(labels)
+        predictions = outputs.argmax(dim=1)
+
+        self.summed_loss += batch_loss.item() * batch_size
+        self.correct_predictions_count += predictions.eq(labels).sum().item()
+        self.image_count += batch_size
+
+    def result(self) -> Metrics:
+        """Return the mean loss and accuracy over all batches added so far."""
+        return Metrics(
+            loss=self.summed_loss / self.image_count,
+            accuracy=self.correct_predictions_count / self.image_count,
+        )
+
+
+@dataclass(frozen=True)
+class TrainedRun:
+    """The trained model of one run and the results of each of its epochs."""
+
+    model: NeuralNetwork
+    epochs: list[EpochResult]
+
+
 def train_one_epoch(
     model: nn.Module,
     loader: DataLoader[tuple[torch.Tensor, torch.Tensor]],
     loss_fn: nn.Module,
-    opt: torch.optim.Optimizer,
+    optimizer: torch.optim.Optimizer,
     device: torch.device,
-) -> Evaluation:
+) -> Metrics:
     """Train `model` for one epoch over `loader` and update its weights.
 
     Loss and accuracy are running averages over the epoch: each batch is counted
     with the predictions made before that batch's weight update.
     """
     model.train()
-
-    summed_loss = 0.0
-    correct_predictions_count = 0
-    image_count = 0
+    tracker = MetricsTracker()
 
     for images, labels in loader:
         images = images.to(device)
@@ -53,20 +79,13 @@ def train_one_epoch(
         outputs: torch.Tensor = model(images)
         batch_loss: torch.Tensor = loss_fn(outputs, labels)
 
-        predictions = outputs.argmax(dim=1)
-
-        opt.zero_grad()
+        optimizer.zero_grad()
         batch_loss.backward()
-        opt.step()
+        optimizer.step()
 
-        summed_loss += batch_loss.item() * len(images)
-        correct_predictions_count += predictions.eq(labels).sum().item()
-        image_count += len(images)
+        tracker.update(batch_loss, outputs, labels)
 
-    return Evaluation(
-        loss=summed_loss / image_count,
-        accuracy=correct_predictions_count / image_count,
-    )
+    return tracker.result()
 
 
 def evaluate(
@@ -74,15 +93,12 @@ def evaluate(
     loader: DataLoader[tuple[torch.Tensor, torch.Tensor]],
     loss_fn: nn.Module,
     device: torch.device,
-) -> Evaluation:
+) -> Metrics:
     """Measure loss and accuracy of `model` on `loader` without changing its
     weights. Used for validation here and for the test set in the final evaluation.
     """
     model.eval()
-
-    summed_loss = 0.0
-    correct_predictions_count = 0
-    image_count = 0
+    tracker = MetricsTracker()
 
     with torch.no_grad():
         for images, labels in loader:
@@ -92,16 +108,9 @@ def evaluate(
             outputs: torch.Tensor = model(images)
             batch_loss: torch.Tensor = loss_fn(outputs, labels)
 
-            predictions = outputs.argmax(dim=1)
+            tracker.update(batch_loss, outputs, labels)
 
-            summed_loss += batch_loss.item() * len(images)
-            correct_predictions_count += predictions.eq(labels).sum().item()
-            image_count += len(images)
-
-    return Evaluation(
-        loss=summed_loss / image_count,
-        accuracy=correct_predictions_count / image_count,
-    )
+    return tracker.result()
 
 
 def train_run(
@@ -109,47 +118,44 @@ def train_run(
     variant_id: str,
     seed: int,
     epochs: int,
-    experiment: ExperimentType,
-    output_dir: Path = DEFAULT_OUTPUT_DIR,
-) -> list[EpochResult]:
+) -> TrainedRun:
     """Train one configuration with one seed for `epochs` epochs.
 
     After each epoch the model is evaluated on the validation set. `time_s` is the
     training time of the epoch only, without validation. The test set is never
-    used. The epoch results are saved as one CSV under `output_dir` and returned.
+    used. Nothing is saved here: the caller evaluates the returned model on the
+    test set and saves the results.
     """
     loaders = create_data_loaders(seed)
     device = variant.device
     model = NeuralNetwork(variant, variant_id, seed).to(device)
     loss_fn = loss_module(variant.lossFunction)
-    opt = optimizer(variant.optimization, model.parameters())
+    optimizer = build_optimizer(variant.optimization, model.parameters())
 
     results: list[EpochResult] = []
 
     for epoch in range(1, epochs + 1):
         start = time.perf_counter()
-        train_result = train_one_epoch(model, loaders.train, loss_fn, opt, device)
-        end = time.perf_counter()
-
-        time_s = end - start
-
-        validation_result = evaluate(model, loaders.validation, loss_fn, device)
-
-        result = EpochResult(
-            variant=variant_id,
-            seed=seed,
-            epoch_index=epoch,
-            train_loss=train_result.loss,
-            train_accuracy=train_result.accuracy,
-            validation_loss=validation_result.loss,
-            validation_accuracy=validation_result.accuracy,
-            time_s=time_s,
+        train_metrics = train_one_epoch(
+            model, loaders.train, loss_fn, optimizer, device
         )
-        results.append(result)
+        time_s = time.perf_counter() - start
 
-        print(f"{variant_id} epoch {epoch}: {validation_result.accuracy:.3f}")
+        validation_metrics = evaluate(model, loaders.validation, loss_fn, device)
 
-    path = run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
-    save_run_epochs(results, path)
+        results.append(
+            EpochResult(
+                variant=variant_id,
+                seed=seed,
+                epoch_index=epoch,
+                train_loss=train_metrics.loss,
+                train_accuracy=train_metrics.accuracy,
+                validation_loss=validation_metrics.loss,
+                validation_accuracy=validation_metrics.accuracy,
+                time_s=time_s,
+            )
+        )
 
-    return results
+        print(f"{variant_id} epoch {epoch}: {validation_metrics.accuracy:.3f}")
+
+    return TrainedRun(model=model, epochs=results)

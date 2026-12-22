@@ -18,9 +18,10 @@ class OptimizationType(StrEnum):
     SGD = "SGD"
 
 
-def optimizer(
+def build_optimizer(
     optimization: Optimization, params: Iterable[nn.Parameter]
 ) -> torch.optim.Optimizer:
+    """Create the PyTorch optimizer described by `optimization` for `params`."""
     match optimization.type:
         case OptimizationType.ADAM:
             return torch.optim.Adam(params, lr=optimization.learning_rate)
