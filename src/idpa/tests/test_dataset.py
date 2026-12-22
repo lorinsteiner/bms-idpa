@@ -133,17 +133,3 @@ def test_validation_and_test_order_is_fixed() -> None:
         _, labels_a = next(iter(getattr(loaders_a, name)))
         _, labels_b = next(iter(getattr(loaders_b, name)))
         assert torch.equal(labels_a, labels_b), name
-
-
-def test_dataset_explains_lfs_pointer_files(tmp_path: Path) -> None:
-    """Loading a Git LFS pointer file fails with a hint instead of a KeyError."""
-    pointer = tmp_path / "train.csv"
-    pointer.write_text(
-        "version https://git-lfs.github.com/spec/v1\n"
-        "oid sha256:0000000000000000000000000000000000000000000000000000000000000000\n"
-        "size 110893799\n",
-        encoding="utf-8",
-    )
-
-    with pytest.raises(ValueError, match="git lfs pull"):
-        FashionMnistDataset(pointer)

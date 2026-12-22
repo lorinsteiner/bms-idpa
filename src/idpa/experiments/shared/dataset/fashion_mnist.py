@@ -19,12 +19,6 @@ class FashionMnistDataset(Dataset[tuple[torch.Tensor, torch.Tensor]]):
 
         df = read_csv_dataframe(path)
 
-        if "label" not in df.columns:
-            raise ValueError(
-                f"{path} has no 'label' column. It is probably a Git LFS pointer "
-                "file instead of the real CSV: install Git LFS and run `git lfs pull`."
-            )
-
         labels = df["label"]
         pixels = df.drop(columns="label")
 
