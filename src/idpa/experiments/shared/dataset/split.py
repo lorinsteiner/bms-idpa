@@ -18,7 +18,9 @@ VALIDATION_CSV = DATA_DIR / "validation.csv"
 TEST_CSV = DATA_DIR / "test.csv"
 
 
-def split_train_validation(df: pd.DataFrame, seed: int) -> tuple[
+def split_train_validation(
+    df: pd.DataFrame, seed: int
+) -> tuple[
     pd.DataFrame,
     pd.DataFrame,
 ]:
