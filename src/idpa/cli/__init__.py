@@ -12,6 +12,7 @@ from idpa.lib.dev import IS_DEV
 
 app = typer.Typer()
 
+
 @app.callback()
 def configure(
     device: Annotated[

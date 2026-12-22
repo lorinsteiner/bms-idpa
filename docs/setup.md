@@ -46,8 +46,12 @@ When you use Visual Studio Code, install following extensions for a complete dev
 | Python                            | ms-python.python               |
 | Python Debugger                   | ms-python.debugpy              |
 | Pyrefly - Python Language Tooling | meta.pyrefly                   |
+| Ruff                              | charliermarsh.ruff             |
 | Prettier - Code formatter         | esbenp.prettier-vscode         |
 | markdownlint                      | davidanson.vscode-markdownlint |
+
+> [!NOTE]
+> The workspace settings (`.vscode/settings.json`) configure **Ruff** (`charliermarsh.ruff`) as the formatter for Python files (with format-on-save and import sorting enabled) and scope **Prettier** (`esbenp.prettier-vscode`) to Markdown, JSON, and YAML files. Make sure you have the Ruff extension installed in VS Code for Python formatting to work.
 
 ## 2. Clone the repository
 
@@ -65,7 +69,7 @@ git lfs pull
 ## 3. Install Dependencies
 
 1. Open a terminal in the project root directory (`bms-idpa`).
-2. Sync the virtual environment and install all locked dependencies (including development dependencies such as `pytest`):
+2. Sync the virtual environment and install all locked dependencies (including development dependencies such as `pytest` and `ruff`):
 
    ```sh
    uv sync
@@ -73,7 +77,7 @@ git lfs pull
 
    This creates a `.venv` directory in the project root and installs all packages listed in `pyproject.toml` and `uv.lock`.
 
-   If you only want to install runtime dependencies without development tools (e.g. `pytest`), run:
+   If you only want to install runtime dependencies without development tools (e.g. `pytest`, `ruff`), run:
 
    ```sh
    uv sync --no-dev
@@ -159,4 +163,13 @@ To run the `pytest` test suite (installed as part of the `dev` dependency group)
 
 ```sh
 uv run pytest
+```
+
+## 6. Formatting and Linting (`ruff`)
+
+To format Python files or run lint checks from the command line (installed as part of the `dev` dependency group):
+
+```sh
+uv run ruff format
+uv run ruff check --fix
 ```

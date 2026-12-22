@@ -71,10 +71,18 @@ def test_dataclass_fieldnames_match_expected_schema() -> None:
 
 
 def test_path_helpers(tmp_path: Path) -> None:
-    assert experiment_output_dir(ExperimentType.MAIN, output_dir=tmp_path) == tmp_path / "MAIN"
-    assert summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path) == tmp_path / "PILOT" / "summary.csv"
     assert (
-        summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path, filename="custom.csv")
+        experiment_output_dir(ExperimentType.MAIN, output_dir=tmp_path)
+        == tmp_path / "MAIN"
+    )
+    assert (
+        summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path)
+        == tmp_path / "PILOT" / "summary.csv"
+    )
+    assert (
+        summary_csv_path(
+            ExperimentType.PILOT, output_dir=tmp_path, filename="custom.csv"
+        )
         == tmp_path / "PILOT" / "custom.csv"
     )
 
@@ -132,13 +140,23 @@ def test_run_summary_from_empty_epochs_raises() -> None:
 def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> None:
     epochs_1 = _sample_epochs(variant="K0", seed=1)
     summary_1 = RunSummary.from_epochs(
-        "K0", 1, epochs_1, test_loss=0.31, test_accuracy=0.90, target_validation_accuracy=0.85
+        "K0",
+        1,
+        epochs_1,
+        test_loss=0.31,
+        test_accuracy=0.90,
+        target_validation_accuracy=0.85,
     )
     run_1 = RunResult(config="K0", seed=1, epochs=epochs_1, summary=summary_1)
 
     epochs_2 = _sample_epochs(variant="K1", seed=2)
     summary_2 = RunSummary.from_epochs(
-        "K1", 2, epochs_2, test_loss=0.40, test_accuracy=0.87, target_validation_accuracy=0.95
+        "K1",
+        2,
+        epochs_2,
+        test_loss=0.40,
+        test_accuracy=0.87,
+        target_validation_accuracy=0.95,
     )
     run_2 = RunResult(config="K1", seed=2, epochs=epochs_2, summary=summary_2)
 
@@ -151,7 +169,9 @@ def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> N
     assert paths_2.run_csv.parent == tmp_path / "MAIN"
     assert paths_2.run_csv.name.startswith("K1_seed-2_")
     assert paths_2.run_csv.suffix == ".csv"
-    assert paths_1.summary_csv == paths_2.summary_csv == tmp_path / "MAIN" / "summary.csv"
+    assert (
+        paths_1.summary_csv == paths_2.summary_csv == tmp_path / "MAIN" / "summary.csv"
+    )
 
     run_rows = read_csv(paths_1.run_csv)
     assert len(run_rows) == 3

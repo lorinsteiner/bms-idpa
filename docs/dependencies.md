@@ -10,3 +10,4 @@
 | `typer`          | Framework for building the command-line interface with subcommands such as `train`, `evaluate` and `plot`.                                |
 | `rich`           | Terminal formatting library for progress bars and readable result tables in the console.                                                  |
 | `pytest` _(dev)_ | Testing framework for checking that the network works correctly.                                                                          |
+| `ruff` _(dev)_   | Fast Python formatter and linter used to enforce consistent code style and organize imports.                                              |
