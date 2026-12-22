@@ -7,9 +7,6 @@ from idpa.lib.ai.neuralnetwork.loss import Loss
 from idpa.lib.ai.neuralnetwork.optimization import Optimization, OptimizationType
 from idpa.lib.ai.neuralnetwork.variant import Variant
 
-SGD_LEARNING_RATE = 0.01  # TODO: set after pilot experiment
-SGD_MOMENTUM = 0.9
-
 # K0: baseline model
 baseline = Variant(
     inputLayer=28 * 28,
@@ -34,6 +31,6 @@ variants: list[Variant] = [
     replace(baseline, hiddenLayers=[128] * 4),                                                                     # K7: 4 hidden layers
     replace(baseline, hiddenLayers=[32] * 2),                                                                      # K8: width 32
     replace(baseline, hiddenLayers=[512] * 2),                                                                     # K9: width 512
-    replace(baseline, optimization=Optimization(OptimizationType.SGD, SGD_LEARNING_RATE)),                         # K10
-    replace(baseline, optimization=Optimization(OptimizationType.SGD, SGD_LEARNING_RATE, momentum=SGD_MOMENTUM)),  # K11
+    replace(baseline, optimization=Optimization(OptimizationType.SGD, 0.01)),                                      # K10
+    replace(baseline, optimization=Optimization(OptimizationType.SGD, 0.001, momentum=0.9)),                       # K11
 ]

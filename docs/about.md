@@ -4,7 +4,7 @@ This repository contains the code for our **IDPA** (_interdisziplinäre Projekta
 
 ## Research goal
 
-We run an **ablation study** on a fully connected neural network. Starting from a fixed baseline model, we change **one factor at a time** and measure how it affects classification performance:
+We run an **ablation study** on a fully connected neural network. Starting from a fixed baseline model, we change **one factor at a time** (except for activation–initialization combinations and optimizer learning rates) and measure how it affects classification performance:
 
 | Factor                                   | Baseline          |
 | ---------------------------------------- | ----------------- |
@@ -14,7 +14,7 @@ We run an **ablation study** on a fully connected neural network. Starting from 
 | Network width (neurons per hidden layer) | 128               |
 | Optimizer                                | Adam              |
 
-For each factor we compare the baseline with two variants, which gives 11 configurations in total. All other settings stay as constant as possible.
+Every activation function is tested with both weight initializations (6 combinations), and for depth, width, and optimizer we compare the baseline with two variants each, which gives **12 configurations** in total. All other settings stay as constant as possible.
 
 ## Dataset
 
@@ -26,13 +26,13 @@ For each factor we compare the baseline with two variants, which gives 11 config
 - During training we record loss and accuracy for every epoch.
 - We evaluate:
   - final **classification accuracy** on the test set
-  - **learning speed**: the number of epochs needed to reach a learning target defined before the main experiments
+  - **learning speed**: the number of epochs needed to reach a validation accuracy threshold defined before the main experiments
   - **variation** of the results across repeated runs
-- We analyse the results with descriptive statistics (mean, standard deviation, min/max) and visualize them as learning curves and comparison plots.
+- We analyse the results with descriptive statistics (mean, median, range, standard deviation) and visualize them as learning curves and comparison plots.
 
 ## Scope and limitations
 
-Our results apply only to the chosen dataset, architecture and experimental settings. They do not generalize to other datasets or network types. When we change network depth or width, the number of trainable parameters changes too, and we account for this when interpreting the results.
+Our results apply only to the chosen dataset, architecture and experimental settings. They do not generalize to other datasets or network types. When we change network depth or width, the number of trainable parameters changes too, and each optimizer is evaluated with its own standard learning rate; we account for both when interpreting the results.
 
 ## Timeline
 
