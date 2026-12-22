@@ -1,8 +1,10 @@
 import math
-from torch.nn.init import _NonlinearityType
-from idpa.lib.ai.neuralnetwork.activations import Activation
-from torch import nn, Generator
 from enum import StrEnum
+
+from torch import Generator, nn
+from torch.nn.init import _NonlinearityType
+
+from idpa.lib.ai.neuralnetwork.activations import Activation
 
 
 class Initialization(StrEnum):

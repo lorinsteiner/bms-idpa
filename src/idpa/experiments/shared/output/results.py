@@ -1,8 +1,6 @@
 from collections.abc import Sequence
-from dataclasses import fields
 from pathlib import Path
 
-from idpa.lib.files import append_csv_row, filename, save_csv
 from idpa.experiments.shared.output import (
     EpochResult,
     ExperimentType,
@@ -10,6 +8,7 @@ from idpa.experiments.shared.output import (
     RunSummary,
     SavedRunPaths,
 )
+from idpa.lib.files import append_csv_row, filename, save_csv
 
 DEFAULT_OUTPUT_DIR = Path("output/experiments")
 DEFAULT_SUMMARY_FILENAME = "summary.csv"

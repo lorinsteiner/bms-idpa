@@ -1,8 +1,8 @@
 import torch
-from idpa.lib.ai.neuralnetwork.initialization import init_parameters
-from idpa.lib.ai.neuralnetwork.activations import activation_module
 from torch import nn
 
+from idpa.lib.ai.neuralnetwork.activations import activation_module
+from idpa.lib.ai.neuralnetwork.initialization import init_parameters
 from idpa.lib.ai.neuralnetwork.variant import Variant
 
 

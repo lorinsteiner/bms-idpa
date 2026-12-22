@@ -1,6 +1,6 @@
-from idpa.experiments.shared.settings import DEVICE
 from dataclasses import replace
 
+from idpa.experiments.shared.settings import DEVICE
 from idpa.lib.ai.neuralnetwork.activations import Activation
 from idpa.lib.ai.neuralnetwork.initialization import Initialization
 from idpa.lib.ai.neuralnetwork.loss import Loss
