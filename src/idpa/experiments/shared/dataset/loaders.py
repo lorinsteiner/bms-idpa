@@ -6,7 +6,7 @@ from torch.utils.data import DataLoader
 from idpa.experiments.shared.dataset.fashion_mnist import FashionMnistDataset
 from idpa.experiments.shared.dataset.split import TRAIN_CSV, VALIDATION_CSV, TEST_CSV
 
-BATCH_SIZE = 64
+BATCH_SIZE = 32
 
 
 @dataclass(frozen=True)
@@ -26,7 +26,7 @@ def create_data_loaders(seed: int) -> FashionMnistLoaders:
     so the order of every epoch depends only on the run seed. Validation and test
     keep a fixed order.
     """
-    train =FashionMnistDataset(TRAIN_CSV)
+    train = FashionMnistDataset(TRAIN_CSV)
     validation = FashionMnistDataset(VALIDATION_CSV)
     test = FashionMnistDataset(TEST_CSV)
 
