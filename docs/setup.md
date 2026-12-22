@@ -23,6 +23,22 @@ If you do not have `uv` installed yet, install it first ([official uv installati
 > [!NOTE]
 > You do not need to install Python 3.14 manually—`uv` will automatically download and use the version specified in `.python-version` during setup.
 
+The prepared Fashion-MNIST data (`data/train.csv`, `data/validation.csv`, `data/test.csv`) is stored with **[Git LFS](https://git-lfs.com/)**, because the files are too large for regular Git. Install it and enable it once per computer:
+
+- **macOS:**
+
+  ```sh
+  brew install git-lfs
+  ```
+
+- **Windows:** Git LFS is included in [Git for Windows](https://gitforwindows.org/).
+
+Then run once, on any operating system:
+
+```sh
+git lfs install
+```
+
 When you use Visual Studio Code, install following extensions for a complete development experience:
 
 | Extension                         | Identifier                     |
@@ -40,6 +56,15 @@ When you use Visual Studio Code, install following extensions for a complete dev
 ## 2. Clone the repository
 
 Clone the repository from GitHub to your computer: [GitHub / bms-idpa](https://github.com/lorinsteiner/bms-idpa/).
+
+If Git LFS was enabled before cloning, the data files are downloaded automatically. If you cloned before enabling Git LFS, download them in the project root:
+
+```sh
+git lfs pull
+```
+
+> [!WARNING]
+> Without Git LFS, the files in `data/` are small text pointers instead of the real CSVs, and loading the data or running the tests fails. Check with `git lfs ls-files`: each of the three files should be listed with a `*` (downloaded), not a `-`.
 
 ## 3. Install Dependencies
 
@@ -64,11 +89,15 @@ For an overview of what each dependency is used for, see [dependencies.md](./dep
 
 The project provides a single command-line interface, `idpa`, built with **[Typer](https://typer.tiangolo.com/)** and defined as a script entry point in `pyproject.toml`. Individual subprograms are exposed as Typer subcommands in `src/idpa/cli`:
 
-| Subcommand | Entry Point                   | Command             | Description                                     |
-| ---------- | ----------------------------- | ------------------- | ----------------------------------------------- |
-| `main`     | `idpa.experiments.main:main`  | `uv run idpa main`  | Runs the main experiment.                       |
-| `pilot`    | `idpa.experiments.pilot:main` | `uv run idpa pilot` | Runs the pilot experiment.                      |
-| `dev`      | `idpa.dev.playground:dev`     | `uv run idpa dev`   | Development playground (development mode only). |
+| Subcommand     | Entry Point                                   | Command                    | Description                                            |
+| -------------- | --------------------------------------------- | -------------------------- | ------------------------------------------------------ |
+| `main`         | `idpa.experiments.main:main`                  | `uv run idpa main`         | Runs the main experiment.                              |
+| `pilot`        | `idpa.experiments.pilot:main`                 | `uv run idpa pilot`        | Runs the pilot experiment.                             |
+| `prepare-data` | `idpa.cli.commands.prepare_data:prepare_data` | `uv run idpa prepare-data` | Recreates the train/validation/test split (see below). |
+| `dev`          | `idpa.dev.playground:dev`                     | `uv run idpa dev`          | Development playground (development mode only).        |
+
+> [!NOTE]
+> You normally do **not** need `prepare-data`: the split files come with the repository via Git LFS. It only exists to recreate them reproducibly. To run it, download `fashion-mnist_train.csv` and `fashion-mnist_test.csv` from [Kaggle](https://www.kaggle.com/datasets/zalando-research/fashionmnist) into `data/raw/` (ignored by Git). The fixed split seed guarantees the same split every time.
 
 > [!NOTE]
 > The `dev` subcommand is only available in development mode (when `pytest` is installed via `uv sync`). If you installed dependencies with `uv sync --no-dev`, the `dev` subcommand is hidden.
