@@ -1,12 +1,19 @@
 import time
 from dataclasses import dataclass
+from pathlib import Path
 
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from idpa.experiments.shared.dataset.loaders import create_data_loaders
-from idpa.experiments.shared.output import EpochResult
+from idpa.experiments.shared.dataset.loaders import create_training_loaders
+from idpa.experiments.shared.output import (
+    DEFAULT_OUTPUT_DIR,
+    EpochResult,
+    ExperimentType,
+    run_csv_path,
+    save_run_epochs,
+)
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
@@ -122,11 +129,10 @@ def train_run(
     """Train one configuration with one seed for `epochs` epochs.
 
     After each epoch the model is evaluated on the validation set. `time_s` is the
-    training time of the epoch only, without validation. The test set is never
-    used. Nothing is saved here: the caller evaluates the returned model on the
-    test set and saves the results.
+    training time of the epoch only, without validation. The test set is not
+    loaded at all. Nothing is saved here; use `train_and_save` for experiment runs.
     """
-    loaders = create_data_loaders(seed)
+    loaders = create_training_loaders(seed)
     device = variant.device
     model = NeuralNetwork(variant, variant_id, seed).to(device)
     loss_fn = loss_module(variant.lossFunction)
@@ -159,3 +165,23 @@ def train_run(
         print(f"{variant_id} epoch {epoch}: {validation_metrics.accuracy:.3f}")
 
     return TrainedRun(model=model, epochs=results)
+
+
+def train_and_save(
+    variant: Variant,
+    variant_id: str,
+    seed: int,
+    epochs: int,
+    experiment: ExperimentType,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> TrainedRun:
+    """Train one run with `train_run` and save its epoch results as one CSV.
+
+    The CSV is written right after training, so the epoch results are kept even if
+    a later step (such as the final test evaluation) fails.
+    """
+    run = train_run(variant, variant_id, seed, epochs)
+    save_run_epochs(
+        run.epochs, run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
+    )
+    return run

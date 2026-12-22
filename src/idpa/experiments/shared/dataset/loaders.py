@@ -10,25 +10,23 @@ BATCH_SIZE = 32
 
 
 @dataclass(frozen=True)
-class FashionMnistLoaders:
-    """The data loaders for one run, named so train, validation and test can't be
-    mixed up."""
+class TrainingLoaders:
+    """The data loaders used while training one run, named so train and validation
+    can't be mixed up. The test set is deliberately not part of it."""
 
     train: DataLoader
     validation: DataLoader
-    test: DataLoader
 
 
-def create_data_loaders(seed: int) -> FashionMnistLoaders:
-    """Create the train, validation and test loaders for one run.
+def create_training_loaders(seed: int) -> TrainingLoaders:
+    """Create the train and validation loaders for one run.
 
     Only the train loader is shuffled. It uses its own generator seeded with `seed`,
-    so the order of every epoch depends only on the run seed. Validation and test
-    keep a fixed order.
+    so the order of every epoch depends only on the run seed. Validation keeps a
+    fixed order.
     """
     train = FashionMnistDataset(TRAIN_CSV)
     validation = FashionMnistDataset(VALIDATION_CSV)
-    test = FashionMnistDataset(TEST_CSV)
 
     generator = torch.Generator().manual_seed(seed)
 
@@ -39,10 +37,19 @@ def create_data_loaders(seed: int) -> FashionMnistLoaders:
         generator=generator,
     )
     validation_data_loader = DataLoader(validation, batch_size=BATCH_SIZE)
-    test_data_loader = DataLoader(test, batch_size=BATCH_SIZE)
 
-    return FashionMnistLoaders(
+    return TrainingLoaders(
         train=train_data_loader,
         validation=validation_data_loader,
-        test=test_data_loader,
     )
+
+
+def create_test_loader() -> DataLoader:
+    """Create the test loader for the final evaluation, in a fixed order.
+
+    Kept separate from `create_training_loaders`, so training code can't reach the
+    test set.
+    """
+    test = FashionMnistDataset(TEST_CSV)
+
+    return DataLoader(test, batch_size=BATCH_SIZE)
