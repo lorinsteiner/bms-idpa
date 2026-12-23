@@ -53,18 +53,20 @@ and treat it as a confounding factor in the analysis.
 
 ### Optimizer in K10 and K11
 
-K10 and K11 use the baseline architecture. K10 replaces Adam with SGD. K11 replaces Adam with SGD with momentum. Each
-optimizer uses its standard learning rate:
+K10 and K11 use the baseline architecture. K10 replaces Adam with SGD. K11 replaces Adam with SGD with momentum. Adam
+and SGD use their standard learning rates. K11 derives its learning rate from K10:
 
-| Optimizer              | Learning rate $\eta$ | Source                                |
-| ---------------------- | -------------------- | ------------------------------------- |
-| Adam, K0 to K9         | 0.001                | Kingma & Ba (2015)                    |
-| SGD, K10               | 0.01                 | Bengio (2012, p. 9)                   |
-| SGD with momentum, K11 | 0.001, $\mu = 0.9$   | Bengio (2012); Bishop & Bishop (2024) |
+| Optimizer              | Learning rate $\eta$ | Source                                       |
+| ---------------------- | -------------------- | -------------------------------------------- |
+| Adam, K0 to K9         | 0.001                | Kingma & Ba (2015)                           |
+| SGD, K10               | 0.01                 | Bengio (2012, p. 9)                          |
+| SGD with momentum, K11 | 0.001, $\mu = 0.9$   | Derived from K10 with Bishop & Bishop (2024) |
 
 Momentum raises the effective learning rate from $\eta$ to $\frac{\eta}{1-\mu}$ (Bishop & Bishop, 2024, pp. 220-221).
 With $\mu = 0.9$, K11 has an effective learning rate of $\frac{0.001}{1-0.9} = 0.01$. This is the learning rate of K10.
-K10 and K11 differ in momentum, but their steps have the same size.
+
+The effective learning rate only holds once momentum has built up over many steps with a similar gradient. The first
+step of K11 is one tenth the size of a step of K10. In the long run, the steps of K10 and K11 have the same size.
 
 ## Fixed settings
 
@@ -132,19 +134,18 @@ We record one `EpochResult` row after every epoch:
 | `time_s`              | Training time of the epoch in seconds, without the validation                                   |
 
 For the running average, each batch counts with the predictions the model made before that batch's weight update. The
-training values come out lower than the model's state at the end of the epoch. The gap is largest in the first epochs.
-In epoch 1 the training accuracy can be lower than the validation accuracy.
+training values therefore describe the model during the epoch, not the model at its end. In epoch 1 the training accuracy can be lower than the validation accuracy.
 
 ### Per run
 
 We record one `RunSummary` row for every run after training:
 
-| Column                        | Meaning                                                                                       |
-| ----------------------------- | --------------------------------------------------------------------------------------------- |
-| `test_accuracy`, `test_loss`  | Main measure. We evaluate the model from the last epoch once on the test set.                 |
-| `epochs_to_target_validation` | Learning speed. The first epoch in which the validation accuracy reaches the target accuracy. |
-| `best_validation_epoch`       | Additional value. The epoch with the highest validation accuracy. No hypothesis test uses it. |
-| `best_validation_accuracy`    | Additional value. The validation accuracy of that epoch.                                      |
+| Column                        | Meaning                                                                                                                          |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| `test_accuracy`, `test_loss`  | Main measure. We evaluate the model from the last epoch once on the test set.                                                    |
+| `epochs_to_target_validation` | Learning speed. The first epoch in which the validation accuracy reaches the target accuracy. Empty if the run never reaches it. |
+| `best_validation_epoch`       | Additional value. The epoch with the highest validation accuracy. No hypothesis test uses it.                                    |
+| `best_validation_accuracy`    | Additional value. The validation accuracy of that epoch.                                                                         |
 
 No training step and no decision uses the test set. We evaluate it exactly once per run, at the end.
 
