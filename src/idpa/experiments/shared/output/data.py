@@ -17,6 +17,7 @@ class EpochResult:
     seed: int
     epoch_index: int
     train_loss: float
+    train_accuracy: float
     validation_loss: float
     validation_accuracy: float
     time_s: float

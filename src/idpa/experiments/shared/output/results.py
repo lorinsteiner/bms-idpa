@@ -8,9 +8,11 @@ from idpa.experiments.shared.output import (
     RunSummary,
     SavedRunPaths,
 )
+from idpa.experiments.shared.paths import PROJECT_ROOT
 from idpa.lib.files import append_csv_row, filename, save_csv
 
-DEFAULT_OUTPUT_DIR = Path("output/experiments")
+# Absolute, so results land in the project root no matter where Python is started from
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "output" / "experiments"
 DEFAULT_SUMMARY_FILENAME = "summary.csv"
 
 
@@ -19,7 +21,7 @@ def experiment_output_dir(
     *,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
-    return output_dir / experiment.name
+    return output_dir / experiment.value
 
 
 def run_csv_path(
