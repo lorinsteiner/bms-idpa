@@ -10,10 +10,12 @@ from idpa.experiments.shared.output import (
     RunSummary,
     experiment_output_dir,
     run_csv_path,
+    save_run_epochs,
     save_run_result,
     save_run_summaries,
     summary_csv_path,
 )
+from idpa.experiments.shared.output.results import load_run_epochs, model_path
 from idpa.lib.files import read_csv, read_csv_dataframe
 
 
@@ -90,10 +92,15 @@ def test_path_helpers(tmp_path: Path) -> None:
         == tmp_path / "pilot" / "custom.csv"
     )
 
-    run_path = run_csv_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
-    assert run_path.parent == tmp_path / "main"
-    assert run_path.name.startswith("K0_seed-7_")
-    assert run_path.suffix == ".csv"
+    # Fixed names without a timestamp, so a later step finds the files again.
+    assert (
+        run_csv_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
+        == tmp_path / "main" / "K0_seed-7.csv"
+    )
+    assert (
+        model_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
+        == tmp_path / "main" / "K0_seed-7.pt"
+    )
 
 
 def test_run_summary_from_epochs() -> None:
@@ -167,12 +174,8 @@ def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> N
     paths_1 = save_run_result(run_1, ExperimentType.MAIN, output_dir=tmp_path)
     paths_2 = save_run_result(run_2, ExperimentType.MAIN, output_dir=tmp_path)
 
-    assert paths_1.run_csv.parent == tmp_path / "main"
-    assert paths_1.run_csv.name.startswith("K0_seed-1_")
-    assert paths_1.run_csv.suffix == ".csv"
-    assert paths_2.run_csv.parent == tmp_path / "main"
-    assert paths_2.run_csv.name.startswith("K1_seed-2_")
-    assert paths_2.run_csv.suffix == ".csv"
+    assert paths_1.run_csv == tmp_path / "main" / "K0_seed-1.csv"
+    assert paths_2.run_csv == tmp_path / "main" / "K1_seed-2.csv"
     assert (
         paths_1.summary_csv == paths_2.summary_csv == tmp_path / "main" / "summary.csv"
     )
@@ -208,3 +211,11 @@ def test_save_run_summaries_batch(tmp_path: Path) -> None:
     assert len(df) == 1
     assert df.loc[0, "best_validation_epoch"] == 3
     assert df.loc[0, "test_accuracy"] == pytest.approx(0.9)
+
+
+def test_load_run_epochs_round_trip(tmp_path: Path) -> None:
+    """Reading a saved epoch CSV gives back the same values with the right types."""
+    epochs = _sample_epochs()
+    path = save_run_epochs(epochs, tmp_path / "K0_seed-42.csv")
+
+    assert load_run_epochs(path) == epochs

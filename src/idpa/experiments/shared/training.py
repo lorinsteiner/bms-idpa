@@ -14,6 +14,7 @@ from idpa.experiments.shared.output import (
     run_csv_path,
     save_run_epochs,
 )
+from idpa.experiments.shared.output.results import model_path
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
@@ -184,4 +185,9 @@ def train_and_save(
     save_run_epochs(
         run.epochs, run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
     )
+    torch.save(
+        run.model.state_dict(),
+        model_path(experiment, variant_id, seed, output_dir=output_dir),
+    )
+
     return run
