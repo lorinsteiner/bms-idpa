@@ -31,10 +31,7 @@ def test_load_model_restores_trained_weights(
 def test_evaluate_run_tests_final_model_and_writes_summary(
     k0_runs: tuple[TrainedRun, TrainedRun], output_dir: Path
 ) -> None:
-    """The summary holds the test metrics of the final model and the epoch values.
-
-    One test, because every `evaluate_run` call appends a row to `summary.csv`.
-    """
+    """The summary holds the test metrics of the final model and the epoch values."""
     run = k0_runs[0]
     expected = evaluate(run.model, create_test_loader(), nn.CrossEntropyLoss(), CPU)
     best = max(run.epochs, key=lambda epoch: epoch.validation_accuracy)
@@ -55,3 +52,18 @@ def test_evaluate_run_tests_final_model_and_writes_summary(
     assert rows[0]["variant"] == "K0"
     assert rows[0]["seed"] == "1"
     assert float(rows[0]["test_accuracy"]) == pytest.approx(summary.test_accuracy)
+
+
+def test_evaluate_run_twice_keeps_one_row(
+    k0_runs: tuple[TrainedRun, TrainedRun], output_dir: Path
+) -> None:
+    """A second evaluation replaces the row of the run instead of adding one."""
+    evaluate_run(variants[0], "K0", 1, ExperimentType.PILOT, 0.5, output_dir=output_dir)
+    evaluate_run(
+        variants[0], "K0", 1, ExperimentType.PILOT, None, output_dir=output_dir
+    )
+
+    rows = read_csv(summary_csv_path(ExperimentType.PILOT, output_dir=output_dir))
+    assert len(rows) == 1
+    # The row is the one from the last call, without a target.
+    assert rows[0]["epochs_to_target_validation"] == ""

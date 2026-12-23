@@ -77,6 +77,40 @@ def append_run_summary(summary: RunSummary, path: Path) -> Path:
     return append_csv_row(path, summary)
 
 
+def remove_run_summary(variant_id: str, seed: int, path: Path) -> None:
+    """Remove the summary row of one run from the summary CSV at `path`.
+
+    Training calls this before it saves a new model, so a row in the summary CSV
+    always belongs to the model that is saved now. Without a matching row, the
+    file stays unchanged. If no row is left, the file is deleted.
+    """
+    if not path.exists():
+        return
+
+    rows = read_csv(path)
+    kept = [
+        row for row in rows if (row["variant"], row["seed"]) != (variant_id, str(seed))
+    ]
+
+    if len(kept) == len(rows):
+        return
+    if kept:
+        # The rows stay text, so values such as an empty learning speed are kept as is.
+        save_csv(path, kept)
+    else:
+        path.unlink()
+
+
+def replace_run_summary(summary: RunSummary, path: Path) -> Path:
+    """Write the summary row of one run, replacing an older row of the same run.
+
+    The summary CSV then has exactly one row per variant and seed, even if a run is
+    evaluated more than once.
+    """
+    remove_run_summary(summary.variant, summary.seed, path)
+    return append_run_summary(summary, path)
+
+
 def save_run_summaries(summaries: Sequence[RunSummary], path: Path) -> Path:
     return save_csv(path, summaries)
 
@@ -101,7 +135,7 @@ def save_run_result(
     )
 
     save_run_epochs(result.epochs, run_path)
-    append_run_summary(result.summary, summary_path)
+    replace_run_summary(result.summary, summary_path)
 
     return SavedRunPaths(run_csv=run_path, summary_csv=summary_path)
 

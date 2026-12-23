@@ -12,8 +12,10 @@ from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     EpochResult,
     ExperimentType,
+    remove_run_summary,
     run_csv_path,
     save_run_epochs,
+    summary_csv_path,
 )
 from idpa.experiments.shared.output.results import model_path
 from idpa.lib.ai.neuralnetwork.loss import loss_module
@@ -116,12 +118,16 @@ def train_and_save(
     experiment: ExperimentType,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> TrainedRun:
-    """Train one run with `train_run` and save its epoch results as one CSV.
+    """Train one run with `train_run` and save its epoch CSV and model weights.
 
-    The CSV is written right after training, so the epoch results are kept even if
-    a later step (such as the final test evaluation) fails.
+    The files are written right after training, so the epoch results are kept even
+    if a later step (such as the final test evaluation) fails. A retrained run
+    loses its old summary row, because that row describes the old model.
     """
     run = train_run(variant, variant_id, seed, epochs)
+    remove_run_summary(
+        variant_id, seed, summary_csv_path(experiment, output_dir=output_dir)
+    )
     save_run_epochs(
         run.epochs, run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
     )

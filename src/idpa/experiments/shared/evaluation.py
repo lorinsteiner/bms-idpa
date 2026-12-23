@@ -14,7 +14,7 @@ from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     ExperimentType,
     RunSummary,
-    append_run_summary,
+    replace_run_summary,
     run_csv_path,
     summary_csv_path,
 )
@@ -49,8 +49,8 @@ def evaluate_run(
     """Evaluate the final model of one run on the test set and save its summary.
 
     Reads the epoch CSV and the model weights that `train_and_save` wrote, then
-    appends one `RunSummary` row to `summary.csv`. Each call appends a new row, so
-    calling it twice for the same run gives a duplicate row.
+    writes one `RunSummary` row to `summary.csv`. An older row of the same run is
+    replaced, so evaluating a run twice still leaves one row.
 
     `target_validation_accuracy` is the target for the learning speed. With `None`,
     `epochs_to_target_validation` stays empty.
@@ -79,6 +79,6 @@ def evaluate_run(
         test_accuracy=test_metrics.accuracy,
         target_validation_accuracy=target_validation_accuracy,
     )
-    append_run_summary(summary, summary_csv_path(experiment, output_dir=output_dir))
+    replace_run_summary(summary, summary_csv_path(experiment, output_dir=output_dir))
 
     return summary

@@ -4,11 +4,19 @@ import pytest
 import torch
 from torch import nn
 
+from idpa.experiments.shared import training
 from idpa.experiments.shared.dataset.loaders import create_training_loaders
 from idpa.experiments.shared.metrics import MetricsTracker, evaluate
-from idpa.experiments.shared.output import ExperimentType, run_csv_path
+from idpa.experiments.shared.output import (
+    EpochResult,
+    ExperimentType,
+    RunSummary,
+    replace_run_summary,
+    run_csv_path,
+    summary_csv_path,
+)
 from idpa.experiments.shared.output.results import model_path
-from idpa.experiments.shared.training import TrainedRun
+from idpa.experiments.shared.training import TrainedRun, train_and_save
 from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.files import read_csv
@@ -119,3 +127,28 @@ def test_train_and_save_writes_model_weights(
     assert saved.keys() == trained.keys()
     for name, tensor in saved.items():
         assert torch.equal(tensor, trained[name])
+
+
+def test_train_and_save_removes_old_summary_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Retraining a run removes its summary row, which describes the old model."""
+    epochs = [EpochResult("K0", 1, 1, 0.5, 0.8, 0.5, 0.8, 1.0)]
+    # Replace the real training with a fast stub: this test is about the files.
+    monkeypatch.setattr(
+        training,
+        "train_run",
+        lambda *args: TrainedRun(NeuralNetwork(variants[0], "K0", 1), epochs),
+    )
+    path = summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path)
+    for variant_id in ("K0", "K1"):
+        replace_run_summary(
+            RunSummary.from_epochs(
+                variant_id, 1, epochs, test_loss=0.5, test_accuracy=0.8
+            ),
+            path,
+        )
+
+    train_and_save(variants[0], "K0", 1, 1, ExperimentType.PILOT, tmp_path)
+
+    assert [row["variant"] for row in read_csv(path)] == ["K1"]
