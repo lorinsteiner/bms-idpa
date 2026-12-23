@@ -9,6 +9,7 @@ from pathlib import Path
 import torch
 
 from idpa.experiments.shared.dataset.loaders import create_test_loader
+from idpa.experiments.shared.metrics import evaluate
 from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     ExperimentType,
@@ -18,7 +19,6 @@ from idpa.experiments.shared.output import (
     summary_csv_path,
 )
 from idpa.experiments.shared.output.results import load_run_epochs, model_path
-from idpa.experiments.shared.training import evaluate
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.variant import Variant

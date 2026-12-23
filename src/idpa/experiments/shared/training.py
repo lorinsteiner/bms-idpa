@@ -7,6 +7,7 @@ from torch import nn
 from torch.utils.data import DataLoader
 
 from idpa.experiments.shared.dataset.loaders import create_training_loaders
+from idpa.experiments.shared.metrics import Metrics, MetricsTracker, evaluate
 from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     EpochResult,
@@ -19,42 +20,6 @@ from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 from idpa.lib.ai.neuralnetwork.variant import Variant
-
-
-@dataclass(frozen=True)
-class Metrics:
-    """Mean loss and accuracy (fraction 0-1) of a model over one dataset."""
-
-    loss: float
-    accuracy: float
-
-
-class MetricsTracker:
-    """Accumulates loss and correct predictions over the batches of one pass."""
-
-    def __init__(self) -> None:
-        self.summed_loss = 0.0
-        self.correct_predictions_count = 0
-        self.image_count = 0
-
-    def update(
-        self, batch_loss: torch.Tensor, outputs: torch.Tensor, labels: torch.Tensor
-    ) -> None:
-        """Add one batch. The loss is weighted by the batch size, because the last
-        batch of an epoch can be smaller than the others."""
-        batch_size = len(labels)
-        predictions = outputs.argmax(dim=1)
-
-        self.summed_loss += batch_loss.item() * batch_size
-        self.correct_predictions_count += predictions.eq(labels).sum().item()
-        self.image_count += batch_size
-
-    def result(self) -> Metrics:
-        """Return the mean loss and accuracy over all batches added so far."""
-        return Metrics(
-            loss=self.summed_loss / self.image_count,
-            accuracy=self.correct_predictions_count / self.image_count,
-        )
 
 
 @dataclass(frozen=True)
@@ -92,31 +57,6 @@ def train_one_epoch(
         optimizer.step()
 
         tracker.update(batch_loss, outputs, labels)
-
-    return tracker.result()
-
-
-def evaluate(
-    model: nn.Module,
-    loader: DataLoader[tuple[torch.Tensor, torch.Tensor]],
-    loss_fn: nn.Module,
-    device: torch.device,
-) -> Metrics:
-    """Measure loss and accuracy of `model` on `loader` without changing its
-    weights. Used for validation here and for the test set in the final evaluation.
-    """
-    model.eval()
-    tracker = MetricsTracker()
-
-    with torch.no_grad():
-        for images, labels in loader:
-            images = images.to(device)
-            labels = labels.to(device)
-
-            outputs: torch.Tensor = model(images)
-            batch_loss: torch.Tensor = loss_fn(outputs, labels)
-
-            tracker.update(batch_loss, outputs, labels)
 
     return tracker.result()
 

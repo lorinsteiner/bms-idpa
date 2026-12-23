@@ -5,9 +5,10 @@ import torch
 from torch import nn
 
 from idpa.experiments.shared.dataset.loaders import create_training_loaders
+from idpa.experiments.shared.metrics import MetricsTracker, evaluate
 from idpa.experiments.shared.output import ExperimentType, run_csv_path
 from idpa.experiments.shared.output.results import model_path
-from idpa.experiments.shared.training import MetricsTracker, TrainedRun, evaluate
+from idpa.experiments.shared.training import TrainedRun
 from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.files import read_csv

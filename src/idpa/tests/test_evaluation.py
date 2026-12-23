@@ -6,9 +6,10 @@ from torch import nn
 
 from idpa.experiments.shared.dataset.loaders import create_test_loader
 from idpa.experiments.shared.evaluation import evaluate_run, load_model
+from idpa.experiments.shared.metrics import evaluate
 from idpa.experiments.shared.output import ExperimentType, summary_csv_path
 from idpa.experiments.shared.output.results import model_path
-from idpa.experiments.shared.training import TrainedRun, evaluate
+from idpa.experiments.shared.training import TrainedRun
 from idpa.experiments.shared.variants import variants
 from idpa.lib.files import read_csv
 
