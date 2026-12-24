@@ -10,8 +10,6 @@ class NeuralNetwork(nn.Module):
     def __init__(self, variant: Variant, id: str, seed: int):
         super().__init__()
 
-        super().to(variant.device)
-
         self.variant = variant
         self.id = id
         self.seed = seed

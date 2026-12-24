@@ -36,7 +36,7 @@ class MetricsTracker:
         predictions = outputs.argmax(dim=1)
 
         self.summed_loss += batch_loss.item() * batch_size
-        self.correct_predictions_count += predictions.eq(labels).sum().item()
+        self.correct_predictions_count += int(predictions.eq(labels).sum().item())
         self.image_count += batch_size
 
     def result(self) -> Metrics:
