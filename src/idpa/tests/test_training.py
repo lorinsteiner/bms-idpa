@@ -4,26 +4,24 @@ import pytest
 import torch
 from torch import nn
 
-from idpa.experiments.shared import settings
+from idpa.experiments.shared import training
 from idpa.experiments.shared.dataset.loaders import create_training_loaders
-from idpa.experiments.shared.output import ExperimentType, experiment_output_dir
-from idpa.experiments.shared.settings import DeviceType, init_settings
-from idpa.experiments.shared.training import (
-    MetricsTracker,
-    TrainedRun,
-    evaluate,
-    train_and_save,
-    train_run,
+from idpa.experiments.shared.metrics import MetricsTracker, evaluate
+from idpa.experiments.shared.output import (
+    EpochResult,
+    ExperimentType,
+    RunSummary,
+    replace_run_summary,
+    run_csv_path,
+    summary_csv_path,
 )
+from idpa.experiments.shared.output.results import model_path
+from idpa.experiments.shared.training import TrainedRun, train_and_save
+from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.files import read_csv
+from idpa.tests.conftest import EPOCHS
 
-if not hasattr(settings, "DEVICE"):
-    init_settings(DeviceType.CPU)
-
-from idpa.experiments.shared.variants import variants
-
-EPOCHS = 2
 CPU = torch.device("cpu")
 CSV_COLUMNS = [
     "variant",
@@ -35,22 +33,6 @@ CSV_COLUMNS = [
     "validation_accuracy",
     "time_s",
 ]
-
-
-@pytest.fixture(scope="module")
-def output_dir(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """Temporary output folder, so tests never write into the real `output/`."""
-    return tmp_path_factory.mktemp("output")
-
-
-@pytest.fixture(scope="module")
-def k0_runs(output_dir: Path) -> tuple[TrainedRun, TrainedRun]:
-    """Train K0 with seed 1 twice: once saved, once only trained."""
-    first = train_and_save(
-        variants[0], "K0", 1, EPOCHS, ExperimentType.PILOT, output_dir
-    )
-    second = train_run(variants[0], "K0", 1, EPOCHS)
-    return first, second
 
 
 def test_metrics_tracker_weights_loss_by_batch_size() -> None:
@@ -123,13 +105,50 @@ def test_train_and_save_writes_epoch_csv(
     k0_runs: tuple[TrainedRun, TrainedRun], output_dir: Path
 ) -> None:
     """A saved run writes one CSV with one row per epoch into `output_dir`."""
-    run_dir = experiment_output_dir(ExperimentType.PILOT, output_dir=output_dir)
-    csv_files = list(run_dir.glob("K0_seed-1_*.csv"))
+    path = run_csv_path(ExperimentType.PILOT, "K0", 1, output_dir=output_dir)
 
-    assert len(csv_files) == 1
-    rows = read_csv(csv_files[0])
+    assert path.exists()
+    rows = read_csv(path)
     assert len(rows) == EPOCHS
     assert list(rows[0].keys()) == CSV_COLUMNS
     assert float(rows[-1]["validation_accuracy"]) == pytest.approx(
         k0_runs[0].epochs[-1].validation_accuracy
     )
+
+
+def test_train_and_save_writes_model_weights(
+    k0_runs: tuple[TrainedRun, TrainedRun], output_dir: Path
+) -> None:
+    """The saved weights are those of the model after the last epoch."""
+    path = model_path(ExperimentType.PILOT, "K0", 1, output_dir=output_dir)
+    saved = torch.load(path)
+    trained = k0_runs[0].model.state_dict()
+
+    assert saved.keys() == trained.keys()
+    for name, tensor in saved.items():
+        assert torch.equal(tensor, trained[name])
+
+
+def test_train_and_save_removes_old_summary_row(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Retraining a run removes its summary row, which describes the old model."""
+    epochs = [EpochResult("K0", 1, 1, 0.5, 0.8, 0.5, 0.8, 1.0)]
+    # Replace the real training with a fast stub: this test is about the files.
+    monkeypatch.setattr(
+        training,
+        "train_run",
+        lambda *args: TrainedRun(NeuralNetwork(variants[0], "K0", 1), epochs),
+    )
+    path = summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path)
+    for variant_id in ("K0", "K1"):
+        replace_run_summary(
+            RunSummary.from_epochs(
+                variant_id, 1, epochs, test_loss=0.5, test_accuracy=0.8
+            ),
+            path,
+        )
+
+    train_and_save(variants[0], "K0", 1, 1, ExperimentType.PILOT, tmp_path)
+
+    assert [row["variant"] for row in read_csv(path)] == ["K1"]
