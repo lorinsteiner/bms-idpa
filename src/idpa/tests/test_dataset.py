@@ -4,8 +4,12 @@ import pandas as pd
 import pytest
 import torch
 
+from idpa.experiments.shared.dataset import loaders
 from idpa.experiments.shared.dataset.fashion_mnist import FashionMnistDataset
-from idpa.experiments.shared.dataset.loaders import create_data_loaders
+from idpa.experiments.shared.dataset.loaders import (
+    create_test_loader,
+    create_training_loaders,
+)
 from idpa.experiments.shared.dataset.split import (
     TEST_CSV,
     TRAIN_CSV,
@@ -116,20 +120,37 @@ def test_item_format(datasets: dict[str, FashionMnistDataset]) -> None:
 
 def test_train_shuffle_is_reproducible() -> None:
     """The train order depends only on the run seed."""
-    _, labels_a = next(iter(create_data_loaders(seed=1).train))
-    _, labels_b = next(iter(create_data_loaders(seed=1).train))
-    _, labels_c = next(iter(create_data_loaders(seed=2).train))
+    _, labels_a = next(iter(create_training_loaders(seed=1).train))
+    _, labels_b = next(iter(create_training_loaders(seed=1).train))
+    _, labels_c = next(iter(create_training_loaders(seed=2).train))
 
     assert torch.equal(labels_a, labels_b)
     assert not torch.equal(labels_a, labels_c)
 
 
-def test_validation_and_test_order_is_fixed() -> None:
-    """Validation and test are not shuffled, whatever the seed."""
-    loaders_a = create_data_loaders(seed=1)
-    loaders_b = create_data_loaders(seed=2)
+def test_validation_order_is_fixed() -> None:
+    """Validation is not shuffled, whatever the seed."""
+    _, labels_a = next(iter(create_training_loaders(seed=1).validation))
+    _, labels_b = next(iter(create_training_loaders(seed=2).validation))
 
-    for name in ("validation", "test"):
-        _, labels_a = next(iter(getattr(loaders_a, name)))
-        _, labels_b = next(iter(getattr(loaders_b, name)))
-        assert torch.equal(labels_a, labels_b), name
+    assert torch.equal(labels_a, labels_b)
+
+
+def test_test_loader_keeps_file_order(
+    datasets: dict[str, FashionMnistDataset],
+) -> None:
+    """The test loader is not shuffled: batches follow the order of test.csv."""
+    _, labels = next(iter(create_test_loader()))
+
+    assert torch.equal(labels, datasets["test"].labels[: len(labels)])
+
+
+def test_training_loaders_do_not_need_the_test_set(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """Training setup works without test.csv, so it can't read the test set."""
+    monkeypatch.setattr(loaders, "TEST_CSV", tmp_path / "missing.csv")
+
+    training_loaders = create_training_loaders(seed=1)
+
+    assert not hasattr(training_loaders, "test")

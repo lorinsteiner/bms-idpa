@@ -1,14 +1,11 @@
-from pathlib import Path
-
 import pandas as pd
 
+from idpa.experiments.shared.paths import PROJECT_ROOT
 from idpa.lib.files import read_csv_dataframe
 
 SPLIT_SEED = 20261221
 VALIDATION_PER_CLASS = 1000
 
-# split.py lives 5 folders below the project root (src/idpa/experiments/shared/dataset/)
-PROJECT_ROOT = Path(__file__).resolve().parents[5]
 DATA_DIR = PROJECT_ROOT / "data"
 RAW_DIR = DATA_DIR / "raw"
 RAW_TRAIN_CSV = RAW_DIR / "fashion-mnist_train.csv"

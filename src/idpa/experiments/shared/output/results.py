@@ -8,10 +8,21 @@ from idpa.experiments.shared.output import (
     RunSummary,
     SavedRunPaths,
 )
-from idpa.lib.files import append_csv_row, filename, save_csv
+from idpa.experiments.shared.paths import PROJECT_ROOT
+from idpa.lib.files import append_csv_row, read_csv, save_csv
 
-DEFAULT_OUTPUT_DIR = Path("output/experiments")
+# Absolute, so results land in the project root no matter where Python is started from
+DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "output" / "experiments"
 DEFAULT_SUMMARY_FILENAME = "summary.csv"
+
+
+def build_prefix(variant_id: str, seed: int) -> str:
+    """File name of one run without its extension, for example `K0_seed-1`.
+
+    The name has no timestamp, so a later step such as `evaluate_run` finds the
+    files of a run again. Running the same run again overwrites its files.
+    """
+    return f"{variant_id}_seed-{seed}"
 
 
 def experiment_output_dir(
@@ -19,7 +30,7 @@ def experiment_output_dir(
     *,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
-    return output_dir / experiment.name
+    return output_dir / experiment.value
 
 
 def run_csv_path(
@@ -29,9 +40,9 @@ def run_csv_path(
     *,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
-    prefix = f"{variant_id}_seed-{seed}"
-    return experiment_output_dir(experiment, output_dir=output_dir) / filename(
-        prefix, "csv"
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}.csv"
     )
 
 
@@ -44,12 +55,60 @@ def summary_csv_path(
     return experiment_output_dir(experiment, output_dir=output_dir) / filename
 
 
+def model_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of the saved model weights of one run, next to its epoch CSV."""
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}.pt"
+    )
+
+
 def save_run_epochs(epochs: Sequence[EpochResult], path: Path) -> Path:
     return save_csv(path, epochs)
 
 
 def append_run_summary(summary: RunSummary, path: Path) -> Path:
     return append_csv_row(path, summary)
+
+
+def remove_run_summary(variant_id: str, seed: int, path: Path) -> None:
+    """Remove the summary row of one run from the summary CSV at `path`.
+
+    Training calls this before it saves a new model, so a row in the summary CSV
+    always belongs to the model that is saved now. Without a matching row, the
+    file stays unchanged. If no row is left, the file is deleted.
+    """
+    if not path.exists():
+        return
+
+    rows = read_csv(path)
+    kept = [
+        row for row in rows if (row["variant"], row["seed"]) != (variant_id, str(seed))
+    ]
+
+    if len(kept) == len(rows):
+        return
+    if kept:
+        # The rows stay text, so values such as an empty learning speed are kept as is.
+        save_csv(path, kept)
+    else:
+        path.unlink()
+
+
+def replace_run_summary(summary: RunSummary, path: Path) -> Path:
+    """Write the summary row of one run, replacing an older row of the same run.
+
+    The summary CSV then has exactly one row per variant and seed, even if a run is
+    evaluated more than once.
+    """
+    remove_run_summary(summary.variant, summary.seed, path)
+    return append_run_summary(summary, path)
 
 
 def save_run_summaries(summaries: Sequence[RunSummary], path: Path) -> Path:
@@ -76,6 +135,30 @@ def save_run_result(
     )
 
     save_run_epochs(result.epochs, run_path)
-    append_run_summary(result.summary, summary_path)
+    replace_run_summary(result.summary, summary_path)
 
     return SavedRunPaths(run_csv=run_path, summary_csv=summary_path)
+
+
+def load_run_epochs(path: Path) -> list[EpochResult]:
+    """Read an epoch CSV written by `save_run_epochs` back into `EpochResult` rows.
+
+    The CSV holds every value as text, so each column is converted back to its type.
+    """
+    rows = read_csv(path)
+    results: list[EpochResult] = []
+
+    for row in rows:
+        epoch_result = EpochResult(
+            variant=row["variant"],
+            seed=int(row["seed"]),
+            epoch_index=int(row["epoch_index"]),
+            train_loss=float(row["train_loss"]),
+            train_accuracy=float(row["train_accuracy"]),
+            validation_loss=float(row["validation_loss"]),
+            validation_accuracy=float(row["validation_accuracy"]),
+            time_s=float(row["time_s"]),
+        )
+        results.append(epoch_result)
+
+    return results

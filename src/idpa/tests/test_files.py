@@ -6,7 +6,6 @@ import pytest
 from idpa.lib.files import (
     append_csv_row,
     ensure_dir,
-    filename,
     read_csv,
     read_csv_dataframe,
     save_bytes,
@@ -20,13 +19,6 @@ from idpa.lib.files import (
 class SampleRow:
     name: str
     value: float
-
-
-def test_filename_normalizes_extension() -> None:
-    generated = filename("K0", ".csv")
-    assert generated.startswith("K0_")
-    assert generated.endswith(".csv")
-    assert ".." not in generated
 
 
 def test_save_text_bytes_json_create_parent_dirs(tmp_path: Path) -> None:
