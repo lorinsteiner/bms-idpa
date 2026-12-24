@@ -1,14 +1,11 @@
+import subprocess
+import sys
+
 import pytest
 from torch import nn
 
-from idpa.experiments.shared import settings
-from idpa.experiments.shared.settings import DeviceType, init_settings
-from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
-
-if not hasattr(settings, "DEVICE"):
-    init_settings(DeviceType.CPU)
-
 from idpa.experiments.shared.variants import variants
+from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 
 
 def _count_parameters(nn: NeuralNetwork) -> int:
@@ -70,3 +67,19 @@ def test_neuralnetwork_properties(
         expected_activation,
         nn.Linear,
     ]
+
+
+def test_variants_can_be_imported_in_fresh_process() -> None:
+    """Importing `variants` works without initializing global settings first."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from idpa.experiments.shared.variants import variants; assert len(variants) == 12",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr

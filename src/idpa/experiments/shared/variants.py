@@ -1,6 +1,5 @@
 from dataclasses import replace
 
-from idpa.experiments.shared.settings import DEVICE
 from idpa.lib.ai.neuralnetwork.activations import Activation
 from idpa.lib.ai.neuralnetwork.initialization import Initialization
 from idpa.lib.ai.neuralnetwork.loss import Loss
@@ -16,7 +15,6 @@ baseline = Variant(
     initialization=Initialization.HE,
     optimization=Optimization(OptimizationType.ADAM, 0.001),
     lossFunction=Loss.CROSS_ENTROPY,
-    device=DEVICE,
 )
 
 # K1 to K11: variants
