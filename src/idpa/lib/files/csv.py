@@ -6,7 +6,7 @@ from typing import Any
 
 import pandas as pd
 
-from idpa.lib.files.file import ensure_dir, DEFAULT_ENCODING
+from idpa.lib.files.file import DEFAULT_ENCODING, ensure_dir
 
 
 def _to_row_dict(row: Any) -> dict[str, Any]:
@@ -14,14 +14,16 @@ def _to_row_dict(row: Any) -> dict[str, Any]:
         return asdict(row)
     if isinstance(row, Mapping):
         return dict(row)
-    raise TypeError(f"CSV row must be a dataclass instance or mapping, got {type(row).__name__}.")
+    raise TypeError(
+        f"CSV row must be a dataclass instance or mapping, got {type(row).__name__}."
+    )
 
 
 def _to_fieldnames(row: Any) -> list[str]:
     if is_dataclass(row) and not isinstance(row, type):
         return [field.name for field in fields(row)]
     if isinstance(row, Mapping):
-        return [str(key) for key in row.keys()]
+        return [str(key) for key in row]
     raise TypeError(f"Cannot infer CSV fieldnames from {type(row).__name__}.")
 
 

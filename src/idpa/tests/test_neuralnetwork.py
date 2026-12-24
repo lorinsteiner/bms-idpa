@@ -5,7 +5,7 @@ from torch.nn import Linear
 from idpa.experiments.shared import settings
 from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
-from idpa.lib.ai.neuralnetwork.optimization import optimizer
+from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 
 if not hasattr(settings, "DEVICE"):
     init_settings(DeviceType.CPU)
@@ -65,6 +65,7 @@ def test_weight_initialization_variance(
 
     assert actual_variance == pytest.approx(expected_variance, rel=0.05)
 
+
 @pytest.mark.parametrize(
     ("variant_index", "expected_optimizer_type"),
     [
@@ -87,9 +88,10 @@ def test_optimizer_type(
     expected_optimizer_type: type[optim.Optimizer],
 ) -> None:
     nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
-    opt = optimizer(variants[variant_index].optimization, nn.parameters())
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
 
     assert isinstance(opt, expected_optimizer_type)
+
 
 @pytest.mark.parametrize(
     ("variant_index", "expected_learning_rate"),
@@ -113,6 +115,6 @@ def test_learning_rate(
     expected_learning_rate: float,
 ) -> None:
     nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
-    opt = optimizer(variants[variant_index].optimization, nn.parameters())
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
 
     assert opt.param_groups[0]["lr"] == expected_learning_rate

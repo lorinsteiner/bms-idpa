@@ -2,13 +2,16 @@ from enum import StrEnum
 
 import torch
 
+
 class DeviceType(StrEnum):
     AUTO = "auto"
     CUDA = "cuda"
     MPS = "mps"
     CPU = "cpu"
 
+
 DEVICE: torch.device
+
 
 def resolve_device(device_type: DeviceType = DeviceType.CPU) -> torch.device:
     match device_type:

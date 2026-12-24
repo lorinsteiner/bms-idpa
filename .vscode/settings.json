@@ -2,7 +2,15 @@
   "files.exclude": {
     "**/__pycache__": true
   },
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
   "editor.inlayHints.enabled": "on",
-  "prettier.documentSelectors": ["*"]
+  "[markdown][json][jsonc][yaml]": {
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
+  },
+  "[python]": {
+    "editor.defaultFormatter": "charliermarsh.ruff",
+    "editor.formatOnSave": true,
+    "editor.codeActionsOnSave": {
+      "source.organizeImports": "explicit"
+    }
+  }
 }
