@@ -24,12 +24,12 @@ def init_parameters(
         match initialization:
             case Initialization.HE:
                 # N(0, 2/n_in) → Var = 2/n_in
-                limit = math.sqrt(2 / n_in)
+                std = math.sqrt(2 / n_in)
             case Initialization.XAVIER:
                 # N(0, 2/(n_in+n_out)) → Var = 2/(n_in+n_out)
-                limit = math.sqrt(2 / (n_in + n_out))
+                std = math.sqrt(2 / (n_in + n_out))
 
-        nn.init.normal_(module.weight, 0, limit, generator=generator)
+        nn.init.normal_(module.weight, 0, std, generator=generator)
         nn.init.zeros_(module.bias)
 
 
