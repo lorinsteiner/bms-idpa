@@ -43,7 +43,6 @@ def test_parameter_counts_match_documentation(
 
     assert _count_parameters(nn) == expected_params
 
-
 @pytest.mark.parametrize(
     ("variant_index", "expected_variance"),
     [
