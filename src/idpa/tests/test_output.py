@@ -24,6 +24,7 @@ def _sample_epochs(variant: str = "K0", seed: int = 42) -> list[EpochResult]:
             seed=seed,
             epoch_index=1,
             train_loss=0.85,
+            train_accuracy=0.72,
             validation_loss=0.70,
             validation_accuracy=0.78,
             time_s=1.1,
@@ -33,6 +34,7 @@ def _sample_epochs(variant: str = "K0", seed: int = 42) -> list[EpochResult]:
             seed=seed,
             epoch_index=2,
             train_loss=0.45,
+            train_accuracy=0.84,
             validation_loss=0.40,
             validation_accuracy=0.86,
             time_s=1.0,
@@ -42,6 +44,7 @@ def _sample_epochs(variant: str = "K0", seed: int = 42) -> list[EpochResult]:
             seed=seed,
             epoch_index=3,
             train_loss=0.30,
+            train_accuracy=0.90,
             validation_loss=0.35,
             validation_accuracy=0.91,
             time_s=1.2,
@@ -55,6 +58,7 @@ def test_dataclass_fieldnames_match_expected_schema() -> None:
         "seed",
         "epoch_index",
         "train_loss",
+        "train_accuracy",
         "validation_loss",
         "validation_accuracy",
         "time_s",
@@ -73,21 +77,21 @@ def test_dataclass_fieldnames_match_expected_schema() -> None:
 def test_path_helpers(tmp_path: Path) -> None:
     assert (
         experiment_output_dir(ExperimentType.MAIN, output_dir=tmp_path)
-        == tmp_path / "MAIN"
+        == tmp_path / "main"
     )
     assert (
         summary_csv_path(ExperimentType.PILOT, output_dir=tmp_path)
-        == tmp_path / "PILOT" / "summary.csv"
+        == tmp_path / "pilot" / "summary.csv"
     )
     assert (
         summary_csv_path(
             ExperimentType.PILOT, output_dir=tmp_path, filename="custom.csv"
         )
-        == tmp_path / "PILOT" / "custom.csv"
+        == tmp_path / "pilot" / "custom.csv"
     )
 
     run_path = run_csv_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
-    assert run_path.parent == tmp_path / "MAIN"
+    assert run_path.parent == tmp_path / "main"
     assert run_path.name.startswith("K0_seed-7_")
     assert run_path.suffix == ".csv"
 
@@ -163,14 +167,14 @@ def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> N
     paths_1 = save_run_result(run_1, ExperimentType.MAIN, output_dir=tmp_path)
     paths_2 = save_run_result(run_2, ExperimentType.MAIN, output_dir=tmp_path)
 
-    assert paths_1.run_csv.parent == tmp_path / "MAIN"
+    assert paths_1.run_csv.parent == tmp_path / "main"
     assert paths_1.run_csv.name.startswith("K0_seed-1_")
     assert paths_1.run_csv.suffix == ".csv"
-    assert paths_2.run_csv.parent == tmp_path / "MAIN"
+    assert paths_2.run_csv.parent == tmp_path / "main"
     assert paths_2.run_csv.name.startswith("K1_seed-2_")
     assert paths_2.run_csv.suffix == ".csv"
     assert (
-        paths_1.summary_csv == paths_2.summary_csv == tmp_path / "MAIN" / "summary.csv"
+        paths_1.summary_csv == paths_2.summary_csv == tmp_path / "main" / "summary.csv"
     )
 
     run_rows = read_csv(paths_1.run_csv)
@@ -190,7 +194,7 @@ def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> N
 
 
 def test_save_run_summaries_batch(tmp_path: Path) -> None:
-    path = tmp_path / "PILOT" / "summary.csv"
+    path = tmp_path / "pilot" / "summary.csv"
     summary = RunSummary("K0", 1, 3, 0.91, 2, 0.32, 0.90)
 
     save_run_summaries([summary], path)

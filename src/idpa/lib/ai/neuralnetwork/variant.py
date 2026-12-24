@@ -17,7 +17,7 @@ class Variant:
     initialization: Initialization
     optimization: Optimization
     lossFunction: Loss
-    device: torch.Device
+    device: torch.device
 
     def allLayers(self):
         return [self.inputLayer] + self.hiddenLayers + [self.outputLayer]
