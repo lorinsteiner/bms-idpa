@@ -40,6 +40,28 @@ def test_parameter_counts_match_documentation(
 
 
 @pytest.mark.parametrize(
+    ("variant_index", "expected_variance"),
+    [
+        pytest.param(0, 2 / 784, id="K0-relu-he"),
+        pytest.param(1, 2 / (784 + 128), id="K1-relu-xavier"),
+        pytest.param(2, 2 / 784, id="K2-sigmoid-he"),
+        pytest.param(3, 2 / (784 + 128), id="K3-sigmoid-xavier"),
+        pytest.param(4, 2 / 784, id="K4-tanh-he"),
+        pytest.param(5, 2 / (784 + 128), id="K5-tanh-xavier"),
+    ],
+)
+def test_weight_initialization_variance(
+    variant_index: int, expected_variance: float
+) -> None:
+    model = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    # First layer has 784 in and 128 out
+    layer = next(module for module in model.layers if isinstance(module, nn.Linear))
+    actual_variance = layer.weight.detach().var().item()
+
+    assert actual_variance == pytest.approx(expected_variance, rel=0.05)
+
+
+@pytest.mark.parametrize(
     ("variant_index", "expected_activation", "expected_initialization"),
     [
         pytest.param(0, nn.ReLU, "He", id="K0-baseline"),
