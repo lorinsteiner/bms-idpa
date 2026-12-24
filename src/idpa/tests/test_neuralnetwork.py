@@ -1,6 +1,6 @@
 import pytest
-
 from torch import nn
+
 from idpa.experiments.shared import settings
 from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
