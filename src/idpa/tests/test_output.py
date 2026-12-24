@@ -9,11 +9,15 @@ from idpa.experiments.shared.output import (
     RunResult,
     RunSummary,
     experiment_output_dir,
+    remove_run_summary,
+    replace_run_summary,
     run_csv_path,
+    save_run_epochs,
     save_run_result,
     save_run_summaries,
     summary_csv_path,
 )
+from idpa.experiments.shared.output.results import load_run_epochs, model_path
 from idpa.lib.files import read_csv, read_csv_dataframe
 
 
@@ -90,10 +94,15 @@ def test_path_helpers(tmp_path: Path) -> None:
         == tmp_path / "pilot" / "custom.csv"
     )
 
-    run_path = run_csv_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
-    assert run_path.parent == tmp_path / "main"
-    assert run_path.name.startswith("K0_seed-7_")
-    assert run_path.suffix == ".csv"
+    # Fixed names without a timestamp, so a later step finds the files again.
+    assert (
+        run_csv_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
+        == tmp_path / "main" / "K0_seed-7.csv"
+    )
+    assert (
+        model_path(ExperimentType.MAIN, "K0", 7, output_dir=tmp_path)
+        == tmp_path / "main" / "K0_seed-7.pt"
+    )
 
 
 def test_run_summary_from_epochs() -> None:
@@ -141,7 +150,7 @@ def test_run_summary_from_empty_epochs_raises() -> None:
         )
 
 
-def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> None:
+def test_save_run_result_writes_run_csv_and_summary_row(tmp_path: Path) -> None:
     epochs_1 = _sample_epochs(variant="K0", seed=1)
     summary_1 = RunSummary.from_epochs(
         "K0",
@@ -167,12 +176,8 @@ def test_save_run_result_writes_run_csv_and_appends_summary(tmp_path: Path) -> N
     paths_1 = save_run_result(run_1, ExperimentType.MAIN, output_dir=tmp_path)
     paths_2 = save_run_result(run_2, ExperimentType.MAIN, output_dir=tmp_path)
 
-    assert paths_1.run_csv.parent == tmp_path / "main"
-    assert paths_1.run_csv.name.startswith("K0_seed-1_")
-    assert paths_1.run_csv.suffix == ".csv"
-    assert paths_2.run_csv.parent == tmp_path / "main"
-    assert paths_2.run_csv.name.startswith("K1_seed-2_")
-    assert paths_2.run_csv.suffix == ".csv"
+    assert paths_1.run_csv == tmp_path / "main" / "K0_seed-1.csv"
+    assert paths_2.run_csv == tmp_path / "main" / "K1_seed-2.csv"
     assert (
         paths_1.summary_csv == paths_2.summary_csv == tmp_path / "main" / "summary.csv"
     )
@@ -208,3 +213,54 @@ def test_save_run_summaries_batch(tmp_path: Path) -> None:
     assert len(df) == 1
     assert df.loc[0, "best_validation_epoch"] == 3
     assert df.loc[0, "test_accuracy"] == pytest.approx(0.9)
+
+
+def test_load_run_epochs_round_trip(tmp_path: Path) -> None:
+    """Reading a saved epoch CSV gives back the same values with the right types."""
+    epochs = _sample_epochs()
+    path = save_run_epochs(epochs, tmp_path / "K0_seed-42.csv")
+
+    assert load_run_epochs(path) == epochs
+
+
+def _summary(variant: str, seed: int, test_accuracy: float) -> RunSummary:
+    return RunSummary.from_epochs(
+        variant,
+        seed,
+        _sample_epochs(variant, seed),
+        test_loss=0.3,
+        test_accuracy=test_accuracy,
+    )
+
+
+def test_replace_run_summary_replaces_only_the_same_run(tmp_path: Path) -> None:
+    """Same variant and seed replace the row. Other runs keep their rows."""
+    path = tmp_path / "summary.csv"
+    replace_run_summary(_summary("K0", 1, 0.80), path)
+    replace_run_summary(_summary("K0", 2, 0.81), path)
+    replace_run_summary(_summary("K1", 1, 0.82), path)
+
+    replace_run_summary(_summary("K0", 1, 0.90), path)
+
+    rows = read_csv(path)
+    by_run = {(row["variant"], row["seed"]): row["test_accuracy"] for row in rows}
+    assert len(rows) == 3
+    assert by_run == {("K0", "2"): "0.81", ("K1", "1"): "0.82", ("K0", "1"): "0.9"}
+    # The empty learning speed survives the rewrite of the other rows.
+    assert all(row["epochs_to_target_validation"] == "" for row in rows)
+
+
+def test_remove_run_summary(tmp_path: Path) -> None:
+    """Removes only the matching row, and deletes the file once it is empty."""
+    path = tmp_path / "summary.csv"
+    remove_run_summary("K0", 1, path)  # no file yet: nothing happens
+    assert not path.exists()
+
+    replace_run_summary(_summary("K0", 1, 0.80), path)
+    replace_run_summary(_summary("K1", 1, 0.82), path)
+
+    remove_run_summary("K0", 1, path)
+    assert [row["variant"] for row in read_csv(path)] == ["K1"]
+
+    remove_run_summary("K1", 1, path)
+    assert not path.exists()
