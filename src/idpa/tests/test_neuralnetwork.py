@@ -106,7 +106,7 @@ def test_optimizer_type(
         pytest.param(8, 0.001, id="K8-width-32"),
         pytest.param(9, 0.001, id="K9-width-512"),
         pytest.param(10, 0.01, id="K10-sgd"),
-        pytest.param(11, 0.01, id="K11-sgd-momentum")
+        pytest.param(11, 0.001, id="K11-sgd-momentum")
     ],
 )
 def test_learning_rate(
@@ -117,3 +117,20 @@ def test_learning_rate(
     opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
 
     assert opt.param_groups[0]["lr"] == expected_learning_rate
+
+
+@pytest.mark.parametrize(
+    ("variant_index", "expected_momentum"),
+    [
+        pytest.param(10, 0.0, id="K10-sgd"),
+        pytest.param(11, 0.9, id="K11-sgd-momentum")
+    ],
+)
+def test_optimizer_momentum(
+    variant_index: int,
+    expected_momentum: float,
+) -> None:
+    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
+
+    assert opt.param_groups[0]["momentum"] == expected_momentum
