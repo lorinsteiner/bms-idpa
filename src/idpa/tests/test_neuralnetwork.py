@@ -10,7 +10,7 @@ from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 if not hasattr(settings, "DEVICE"):
     init_settings(DeviceType.CPU)
 
-from idpa.experiments.shared.variants import variants  # noqa: E402
+from idpa.experiments.shared.variants import variants
 
 
 def _count_parameters(nn: NeuralNetwork) -> int:
