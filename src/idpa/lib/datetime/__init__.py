@@ -1,4 +1,5 @@
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+
 
 def timestamp():
-    return datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S-%f')
+    return datetime.now(UTC).strftime("%Y-%m-%d_%H-%M-%S-%f")

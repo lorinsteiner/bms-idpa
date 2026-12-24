@@ -13,10 +13,11 @@ class ExperimentType(StrEnum):
 
 @dataclass(frozen=True)
 class EpochResult:
-    variant: str # variant id
+    variant: str  # variant id
     seed: int
     epoch_index: int
     train_loss: float
+    train_accuracy: float
     validation_loss: float
     validation_accuracy: float
     time_s: float
@@ -25,7 +26,8 @@ class EpochResult:
 @dataclass(frozen=True)
 class RunSummary:
     """Summary of a single run of an experiment, will be saved as CSV."""
-    variant: str # variant id
+
+    variant: str  # variant id
     seed: int
     best_validation_epoch: int
     best_validation_accuracy: float
