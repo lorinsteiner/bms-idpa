@@ -15,12 +15,12 @@ def init_parameters(initialization: Initialization, activation: Activation, modu
         match initialization:
             case Initialization.HE:
                 # U[-sqrt(6/n_in), +sqrt(6/n_in)] → Var = 2/n_in
-                limit = math.sqrt(6 / n_in)
+                limit = math.sqrt(2 / n_in)
             case Initialization.XAVIER:
                 # U[-sqrt(6/(n_in+n_out)), +sqrt(6/(n_in+n_out))] → Var = 2/(n_in+n_out)
-                limit = math.sqrt(6 / (n_in + n_out))
+                limit = math.sqrt(2 / (n_in + n_out))
 
-        nn.init.uniform_(module.weight, -limit, limit, generator=generator)
+        nn.init.normal_(module.weight, 0, limit, generator=generator)
         nn.init.zeros_(module.bias)
 
 def _map(activation: Activation) -> _NonlinearityType:
