@@ -5,11 +5,13 @@ import typer
 from idpa.cli.commands.dev import dev
 from idpa.cli.commands.main import main
 from idpa.cli.commands.pilot import pilot
+from idpa.cli.commands.prepare_data import prepare_data
 from idpa.cli.commands.test import test
 from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.lib.dev import IS_DEV
 
 app = typer.Typer()
+
 
 @app.callback()
 def configure(
@@ -31,6 +33,7 @@ def configure(
 
 app.command()(main)
 app.command()(pilot)
+app.command()(prepare_data)
 
 if IS_DEV:
     app.command()(dev)
