@@ -1,17 +1,13 @@
 from pathlib import Path
 
 import pytest
+import torch
 
-from idpa.experiments.shared import settings
 from idpa.experiments.shared.output import ExperimentType
-from idpa.experiments.shared.settings import DeviceType, init_settings
 from idpa.experiments.shared.training import TrainedRun, train_and_save, train_run
-
-if not hasattr(settings, "DEVICE"):
-    init_settings(DeviceType.CPU)
-
 from idpa.experiments.shared.variants import variants
 
+CPU = torch.device("cpu")
 EPOCHS = 2
 
 
@@ -28,7 +24,7 @@ def k0_runs(output_dir: Path) -> tuple[TrainedRun, TrainedRun]:
     Session scope, so the training and evaluation tests share one training.
     """
     first = train_and_save(
-        variants[0], "K0", 1, EPOCHS, ExperimentType.PILOT, output_dir
+        variants[0], "K0", 1, EPOCHS, ExperimentType.PILOT, CPU, output_dir
     )
-    second = train_run(variants[0], "K0", 1, EPOCHS)
+    second = train_run(variants[0], "K0", 1, EPOCHS, CPU)
     return first, second

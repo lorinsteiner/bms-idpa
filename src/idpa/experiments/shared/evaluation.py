@@ -44,6 +44,7 @@ def evaluate_run(
     seed: int,
     experiment: ExperimentType,
     target_validation_accuracy: float | None,
+    device: torch.device,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> RunSummary:
     """Evaluate the final model of one run on the test set and save its summary.
@@ -63,13 +64,13 @@ def evaluate_run(
         variant_id,
         seed,
         model_path(experiment, variant_id, seed, output_dir=output_dir),
-        variant.device,
+        device,
     )
 
     loader = create_test_loader()
     loss_fn = loss_module(variant.lossFunction)
 
-    test_metrics = evaluate(model, loader, loss_fn, variant.device)
+    test_metrics = evaluate(model, loader, loss_fn, device)
 
     summary = RunSummary.from_epochs(
         variant_id,

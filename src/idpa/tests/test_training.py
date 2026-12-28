@@ -149,6 +149,6 @@ def test_train_and_save_removes_old_summary_row(
             path,
         )
 
-    train_and_save(variants[0], "K0", 1, 1, ExperimentType.PILOT, tmp_path)
+    train_and_save(variants[0], "K0", 1, 1, ExperimentType.PILOT, CPU, tmp_path)
 
     assert [row["variant"] for row in read_csv(path)] == ["K1"]

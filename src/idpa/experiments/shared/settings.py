@@ -10,9 +10,6 @@ class DeviceType(StrEnum):
     CPU = "cpu"
 
 
-DEVICE: torch.device
-
-
 def resolve_device(device_type: DeviceType = DeviceType.CPU) -> torch.device:
     match device_type:
         case DeviceType.AUTO:
@@ -34,8 +31,3 @@ def resolve_device(device_type: DeviceType = DeviceType.CPU) -> torch.device:
 
         case DeviceType.CPU:
             return torch.device("cpu")
-
-
-def init_settings(device_type: DeviceType = DeviceType.CPU) -> None:
-    global DEVICE
-    DEVICE = resolve_device(device_type)

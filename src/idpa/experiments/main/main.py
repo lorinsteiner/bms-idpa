@@ -1,6 +1,8 @@
+import torch
+
 from idpa.experiments.shared.random import enable_determinism
 
 
-def run() -> None:
+def run(device: torch.device) -> None:
     enable_determinism()
-    print("Main experiment!")
+    print(f"Main experiment on {device}!")

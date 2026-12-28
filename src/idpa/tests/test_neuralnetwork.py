@@ -1,3 +1,6 @@
+import subprocess
+import sys
+
 import pytest
 from torch import optim, nn
 from torch.nn import Linear
@@ -11,6 +14,7 @@ if not hasattr(settings, "DEVICE"):
     init_settings(DeviceType.CPU)
 
 from idpa.experiments.shared.variants import variants
+from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 
 
 def _count_parameters(nn: NeuralNetwork) -> int:
@@ -58,9 +62,9 @@ def test_parameter_counts_match_documentation(
 def test_weight_initialization_variance(
     variant_index: int, expected_variance: float
 ) -> None:
-    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    model = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
     # First layer has 784 in and 128 out
-    layer = next(module for module in nn.layers if isinstance(module, Linear))
+    layer = next(module for module in model.layers if isinstance(module, nn.Linear))
     actual_variance = layer.weight.detach().var().item()
 
     assert actual_variance == pytest.approx(expected_variance, rel=0.05)
@@ -162,3 +166,19 @@ def test_neuralnetwork_properties(
         expected_activation,
         nn.Linear,
     ]
+
+
+def test_variants_can_be_imported_in_fresh_process() -> None:
+    """Importing `variants` works without initializing global settings first."""
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            "from idpa.experiments.shared.variants import variants; assert len(variants) == 12",
+        ],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0, result.stderr

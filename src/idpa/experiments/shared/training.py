@@ -68,6 +68,7 @@ def train_run(
     variant_id: str,
     seed: int,
     epochs: int,
+    device: torch.device,
 ) -> TrainedRun:
     """Train one configuration with one seed for `epochs` epochs.
 
@@ -76,7 +77,6 @@ def train_run(
     loaded at all. Nothing is saved here; use `train_and_save` for experiment runs.
     """
     loaders = create_training_loaders(seed)
-    device = variant.device
     model = NeuralNetwork(variant, variant_id, seed).to(device)
     loss_fn = loss_module(variant.lossFunction)
     optimizer = build_optimizer(variant.optimization, model.parameters())
@@ -116,6 +116,7 @@ def train_and_save(
     seed: int,
     epochs: int,
     experiment: ExperimentType,
+    device: torch.device,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> TrainedRun:
     """Train one run with `train_run` and save its epoch CSV and model weights.
@@ -124,7 +125,7 @@ def train_and_save(
     if a later step (such as the final test evaluation) fails. A retrained run
     loses its old summary row, because that row describes the old model.
     """
-    run = train_run(variant, variant_id, seed, epochs)
+    run = train_run(variant, variant_id, seed, epochs, device)
     remove_run_summary(
         variant_id, seed, summary_csv_path(experiment, output_dir=output_dir)
     )

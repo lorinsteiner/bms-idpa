@@ -29,7 +29,7 @@ def init_parameters(
                 # N(0, 2/(n_in+n_out)) → Var = 2/(n_in+n_out)
                 std = math.sqrt(2 / (n_in + n_out))
 
-        nn.init.normal_(module.weight, mean=0, std=std, generator=generator)
+        nn.init.normal_(module.weight, 0, std, generator=generator)
         nn.init.zeros_(module.bias)
 
 

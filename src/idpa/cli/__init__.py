@@ -7,7 +7,7 @@ from idpa.cli.commands.main import main
 from idpa.cli.commands.pilot import pilot
 from idpa.cli.commands.prepare_data import prepare_data
 from idpa.cli.commands.test import test
-from idpa.experiments.shared.settings import DeviceType, init_settings
+from idpa.experiments.shared.settings import DeviceType, resolve_device
 from idpa.lib.dev import IS_DEV
 
 app = typer.Typer()
@@ -15,6 +15,7 @@ app = typer.Typer()
 
 @app.callback()
 def configure(
+    ctx: typer.Context,
     device: Annotated[
         DeviceType,
         typer.Option(
@@ -26,7 +27,7 @@ def configure(
     ] = DeviceType.CPU,
 ) -> None:
     try:
-        init_settings(device)
+        ctx.obj = resolve_device(device)
     except ValueError as exception:
         raise typer.BadParameter(str(exception), param_hint="--device") from exception
 
