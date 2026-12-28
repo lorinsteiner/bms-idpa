@@ -2,10 +2,11 @@ import subprocess
 import sys
 
 import pytest
-from torch import nn
+from torch import nn, optim
 
 from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
+from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 
 
 def _count_parameters(nn: NeuralNetwork) -> int:
@@ -59,6 +60,74 @@ def test_weight_initialization_variance(
     actual_variance = layer.weight.detach().var().item()
 
     assert actual_variance == pytest.approx(expected_variance, rel=0.05)
+
+
+@pytest.mark.parametrize(
+    ("variant_index", "expected_optimizer_type"),
+    [
+        pytest.param(0, optim.Adam, id="K0-baseline"),
+        pytest.param(1, optim.Adam, id="K1-relu-xavier"),
+        pytest.param(2, optim.Adam, id="K2-sigmoid-he"),
+        pytest.param(3, optim.Adam, id="K3-sigmoid-xavier"),
+        pytest.param(4, optim.Adam, id="K4-tanh-he"),
+        pytest.param(5, optim.Adam, id="K5-tanh-xavier"),
+        pytest.param(6, optim.Adam, id="K6-1-layer"),
+        pytest.param(7, optim.Adam, id="K7-4-layers"),
+        pytest.param(8, optim.Adam, id="K8-width-32"),
+        pytest.param(9, optim.Adam, id="K9-width-512"),
+        pytest.param(10, optim.SGD, id="K10-sgd"),
+        pytest.param(11, optim.SGD, id="K11-sgd-momentum"),
+    ],
+)
+def test_optimizer_type(
+    variant_index: int,
+    expected_optimizer_type: type[optim.Optimizer],
+) -> None:
+    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
+
+    assert isinstance(opt, expected_optimizer_type)
+
+
+@pytest.mark.parametrize(
+    ("variant_index", "expected_learning_rate"),
+    [
+        pytest.param(0, 0.001, id="K0-baseline"),
+        pytest.param(1, 0.001, id="K1-relu-xavier"),
+        pytest.param(2, 0.001, id="K2-sigmoid-he"),
+        pytest.param(3, 0.001, id="K3-sigmoid-xavier"),
+        pytest.param(4, 0.001, id="K4-tanh-he"),
+        pytest.param(5, 0.001, id="K5-tanh-xavier"),
+        pytest.param(6, 0.001, id="K6-1-layer"),
+        pytest.param(7, 0.001, id="K7-4-layers"),
+        pytest.param(8, 0.001, id="K8-width-32"),
+        pytest.param(9, 0.001, id="K9-width-512"),
+        pytest.param(10, 0.01, id="K10-sgd"),
+        pytest.param(11, 0.001, id="K11-sgd-momentum"),
+    ],
+)
+def test_learning_rate(
+    variant_index: int,
+    expected_learning_rate: float,
+) -> None:
+    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
+
+    assert opt.param_groups[0]["lr"] == expected_learning_rate
+
+
+@pytest.mark.parametrize(
+    ("variant_index", "expected_momentum"),
+    [pytest.param(10, 0.0, id="K10-sgd"), pytest.param(11, 0.9, id="K11-sgd-momentum")],
+)
+def test_optimizer_momentum(
+    variant_index: int,
+    expected_momentum: float,
+) -> None:
+    nn = NeuralNetwork(variants[variant_index], id=f"K{variant_index}", seed=42)
+    opt = build_optimizer(variants[variant_index].optimization, nn.parameters())
+
+    assert opt.param_groups[0]["momentum"] == expected_momentum
 
 
 @pytest.mark.parametrize(
