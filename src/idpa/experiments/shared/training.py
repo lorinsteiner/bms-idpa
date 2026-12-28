@@ -10,10 +10,13 @@ from idpa.experiments.shared.dataset.loaders import create_training_loaders
 from idpa.experiments.shared.metrics import Metrics, MetricsTracker, evaluate
 from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
+    BatchResult,
     EpochResult,
     ExperimentType,
+    batches_csv_path,
     remove_run_summary,
     run_csv_path,
+    save_run_batches,
     save_run_epochs,
     summary_csv_path,
 )
@@ -26,10 +29,11 @@ from idpa.lib.ai.neuralnetwork.variant import Variant
 
 @dataclass(frozen=True)
 class TrainedRun:
-    """The trained model of one run and the results of each of its epochs."""
+    """The trained model of one run and the results of its epochs and batches."""
 
     model: NeuralNetwork
     epochs: list[EpochResult]
+    batches: list[BatchResult]
 
 
 def train_one_epoch(
@@ -38,11 +42,12 @@ def train_one_epoch(
     loss_fn: nn.Module,
     optimizer: torch.optim.Optimizer,
     device: torch.device,
-) -> Metrics:
+) -> tuple[Metrics, list[Metrics]]:
     """Train `model` for one epoch over `loader` and update its weights.
 
-    Loss and accuracy are running averages over the epoch: each batch is counted
-    with the predictions made before that batch's weight update.
+    Returns the metrics of the whole epoch and those of every single batch. Each
+    batch is measured with the predictions made before its weight update, so the
+    epoch values are running averages.
     """
     model.train()
     tracker = MetricsTracker()
@@ -82,10 +87,11 @@ def train_run(
     optimizer = build_optimizer(variant.optimization, model.parameters())
 
     results: list[EpochResult] = []
+    batches: list[BatchResult] = []
 
     for epoch in range(1, epochs + 1):
         start = time.perf_counter()
-        train_metrics = train_one_epoch(
+        train_metrics, batch_metrics = train_one_epoch(
             model, loaders.train, loss_fn, optimizer, device
         )
         time_s = time.perf_counter() - start
@@ -105,9 +111,21 @@ def train_run(
             )
         )
 
+        batches.extend(
+            BatchResult(
+                variant=variant_id,
+                seed=seed,
+                epoch_index=epoch,
+                batch_index=batch_index,
+                train_loss=batch.loss,
+                train_accuracy=batch.accuracy,
+            )
+            for batch_index, batch in enumerate(batch_metrics, start=1)
+        )
+
         print(f"{variant_id} epoch {epoch}: {validation_metrics.accuracy:.3f}")
 
-    return TrainedRun(model=model, epochs=results)
+    return TrainedRun(model=model, epochs=results, batches=batches)
 
 
 def train_and_save(
@@ -119,7 +137,8 @@ def train_and_save(
     device: torch.device,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> TrainedRun:
-    """Train one run with `train_run` and save its epoch CSV and model weights.
+    """Train one run with `train_run` and save its epoch CSV, batch CSV and model
+    weights.
 
     The files are written right after training, so the epoch results are kept even
     if a later step (such as the final test evaluation) fails. A retrained run
@@ -131,6 +150,10 @@ def train_and_save(
     )
     save_run_epochs(
         run.epochs, run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
+    )
+    save_run_batches(
+        run.batches,
+        batches_csv_path(experiment, variant_id, seed, output_dir=output_dir),
     )
     torch.save(
         run.model.state_dict(),

@@ -2,6 +2,7 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from idpa.experiments.shared.output import (
+    BatchResult,
     EpochResult,
     ExperimentType,
     RunResult,
@@ -46,6 +47,20 @@ def run_csv_path(
     )
 
 
+def batches_csv_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of the batch values of one run, next to its epoch CSV."""
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}_batches.csv"
+    )
+
+
 def summary_csv_path(
     experiment: ExperimentType,
     *,
@@ -71,6 +86,10 @@ def model_path(
 
 def save_run_epochs(epochs: Sequence[EpochResult], path: Path) -> Path:
     return save_csv(path, epochs)
+
+
+def save_run_batches(batches: Sequence[BatchResult], path: Path) -> Path:
+    return save_csv(path, batches)
 
 
 def append_run_summary(summary: RunSummary, path: Path) -> Path:

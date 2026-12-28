@@ -26,6 +26,7 @@ def test_smoke_test_writes_output_of_every_step(smoke_dirs: tuple[Path, Path]) -
     """Training, test evaluation and aggregation each leave their files."""
     assert {path.name for path in smoke_dirs[0].iterdir()} == {
         f"{RUN_NAME}.csv",
+        f"{RUN_NAME}_batches.csv",
         f"{RUN_NAME}.pt",
         "summary.csv",
         "by_variant.csv",
@@ -52,11 +53,13 @@ def test_same_seed_gives_identical_weights(smoke_dirs: tuple[Path, Path]) -> Non
         assert torch.equal(tensor, second[name])
 
 
-@pytest.mark.parametrize("filename", ["summary.csv", "by_variant.csv"])
-def test_same_seed_gives_identical_test_results(
+@pytest.mark.parametrize(
+    "filename", [f"{RUN_NAME}_batches.csv", "summary.csv", "by_variant.csv"]
+)
+def test_same_seed_gives_identical_files(
     smoke_dirs: tuple[Path, Path], filename: str
 ) -> None:
-    """The test set metrics and their aggregation are identical, byte for byte."""
+    """Batch values, test metrics and their aggregation are identical, byte for byte."""
     first, second = (folder / filename for folder in smoke_dirs)
 
     assert first.read_bytes() == second.read_bytes()
