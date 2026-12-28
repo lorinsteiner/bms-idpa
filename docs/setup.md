@@ -94,6 +94,7 @@ The project provides a single command-line interface, `idpa`, built with **[Type
 | `main`         | `idpa.experiments.main:main`                  | `uv run idpa main`         | Runs the main experiment.                              |
 | `pilot`        | `idpa.experiments.pilot:main`                 | `uv run idpa pilot`        | Runs the pilot experiment.                             |
 | `prepare-data` | `idpa.cli.commands.prepare_data:prepare_data` | `uv run idpa prepare-data` | Recreates the train/validation/test split (see below). |
+| `smoke-test`   | `idpa.experiments.smoke_test:main`            | `uv run idpa smoke-test`   | Runs K0 once with one seed through the whole pipeline. |
 | `dev`          | `idpa.dev.playground:dev`                     | `uv run idpa dev`          | Development playground (development mode only).        |
 
 > [!NOTE]

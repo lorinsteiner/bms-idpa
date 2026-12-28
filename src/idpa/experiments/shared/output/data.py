@@ -9,6 +9,7 @@ from idpa.lib.ai.neuralnetwork.variant import Variant
 class ExperimentType(StrEnum):
     PILOT = "pilot"
     MAIN = "main"
+    SMOKE_TEST = "smoke-test"
 
 
 @dataclass(frozen=True)

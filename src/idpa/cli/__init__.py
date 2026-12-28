@@ -6,6 +6,7 @@ from idpa.cli.commands.dev import dev
 from idpa.cli.commands.main import main
 from idpa.cli.commands.pilot import pilot
 from idpa.cli.commands.prepare_data import prepare_data
+from idpa.cli.commands.smoke_test import smoke_test
 from idpa.cli.commands.test import test
 from idpa.experiments.shared.settings import DeviceType, resolve_device
 from idpa.lib.dev import IS_DEV
@@ -35,6 +36,7 @@ def configure(
 app.command()(main)
 app.command()(pilot)
 app.command()(prepare_data)
+app.command()(smoke_test)
 
 if IS_DEV:
     app.command()(dev)
