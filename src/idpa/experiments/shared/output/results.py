@@ -75,6 +75,20 @@ def learning_curves_path(
     )
 
 
+def most_changed_batches_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of the diagram of the most changed batches, next to the epoch CSV."""
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}_most_changed_batches.svg"
+    )
+
+
 def summary_csv_path(
     experiment: ExperimentType,
     *,

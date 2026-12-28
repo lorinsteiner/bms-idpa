@@ -9,8 +9,12 @@ from idpa.experiments.shared.output import (
     ExperimentType,
     RunSummary,
     learning_curves_path,
+    most_changed_batches_path,
 )
-from idpa.experiments.shared.plotting import save_learning_curves
+from idpa.experiments.shared.plotting import (
+    save_learning_curves,
+    save_most_changed_batches,
+)
 from idpa.experiments.shared.random import enable_determinism, seeds
 from idpa.experiments.shared.training import train_and_save
 from idpa.experiments.shared.variants import baseline
@@ -42,8 +46,14 @@ def run(
         learning_curves_path(experiment, "K0", seed, output_dir=output_dir),
     )
 
+    batches_diagram = save_most_changed_batches(
+        trained.batches,
+        most_changed_batches_path(experiment, "K0", seed, output_dir=output_dir),
+    )
+
     print(f"Final validation accuracy: {trained.epochs[-1].validation_accuracy:.4f}")
     print(f"Test accuracy: {summary.test_accuracy:.4f}")
     print(f"Learning curves: {diagram}")
+    print(f"Most changed batches: {batches_diagram}")
 
     return summary
