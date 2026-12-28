@@ -23,7 +23,10 @@ def smoke_dirs(tmp_path_factory: pytest.TempPathFactory) -> tuple[Path, Path]:
 
 
 def test_smoke_test_writes_output_of_every_step(smoke_dirs: tuple[Path, Path]) -> None:
-    """Training, test evaluation, aggregation and plotting each leave their files."""
+    """Training, test evaluation, aggregation and plotting each leave their files.
+
+    With only K0 there is no He and Xavier pair, so no `initializations` files.
+    """
     assert {path.name for path in smoke_dirs[0].iterdir()} == {
         f"{RUN_NAME}.csv",
         f"{RUN_NAME}_batches.csv",
@@ -35,8 +38,6 @@ def test_smoke_test_writes_output_of_every_step(smoke_dirs: tuple[Path, Path]) -
         "summary.csv",
         "by_variant.csv",
         "by_variant.md",
-        "initializations.csv",
-        "initializations.md",
     }
 
 
