@@ -8,8 +8,7 @@ from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     ExperimentType,
     RunSummary,
-    learning_curves_path,
-    most_changed_batches_path,
+    figure_path,
 )
 from idpa.experiments.shared.plotting import (
     save_learning_curves,
@@ -43,12 +42,12 @@ def run(
     curves_paths = save_learning_curves(
         trained.epochs,
         trained.batches,
-        learning_curves_path(experiment, "K0", seed, output_dir=output_dir),
+        figure_path(experiment, "K0", seed, "learning_curves", output_dir),
     )
 
     batches_paths = save_most_changed_batches(
         trained.batches,
-        most_changed_batches_path(experiment, "K0", seed, output_dir=output_dir),
+        figure_path(experiment, "K0", seed, "most_changed_batches", output_dir),
     )
 
     print(f"Final validation accuracy: {trained.epochs[-1].validation_accuracy:.4f}")
