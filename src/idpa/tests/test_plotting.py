@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -7,12 +8,16 @@ from matplotlib.lines import Line2D
 
 from idpa.experiments.shared.output import BatchResult, EpochResult
 from idpa.experiments.shared.plotting import (
+    _seeds_learning_curves_figure,
+    _seeds_most_changed_batches_figure,
     epoch_with_most_change,
     learning_curves_figure,
     most_changed_batches_figure,
     save_figure,
     save_learning_curves,
     save_most_changed_batches,
+    save_seeds_learning_curves,
+    save_seeds_most_changed_batches,
     stretch_with_most_change,
 )
 
@@ -156,3 +161,77 @@ def test_save_most_changed_batches_writes_svg_and_png(tmp_path: Path) -> None:
     base_path = tmp_path / "new" / "batches"
 
     assert_svg_and_png(save_most_changed_batches(BATCHES, base_path), base_path)
+
+
+# A second seed with its own values, after the rows of the first seed.
+TWO_SEEDS_EPOCHS = EPOCHS + [
+    replace(epoch, seed=2, validation_loss=epoch.validation_loss + 0.1)
+    for epoch in EPOCHS
+]
+TWO_SEEDS_BATCHES = BATCHES + [
+    replace(batch, seed=2, train_loss=batch.train_loss + 0.2) for batch in BATCHES
+]
+
+
+def test_seeds_learning_curves_draw_every_seed_in_its_own_color() -> None:
+    """Both lines of a seed share a color, and no two seeds do."""
+    figure = _seeds_learning_curves_figure(TWO_SEEDS_EPOCHS, TWO_SEEDS_BATCHES)
+
+    for axes in figure.axes:
+        training_1, validation_1, training_2, validation_2 = axes.get_lines()
+        assert training_1.get_color() == validation_1.get_color()
+        assert training_2.get_color() == validation_2.get_color()
+        assert validation_1.get_color() != validation_2.get_color()
+
+
+def test_seeds_learning_curves_smooth_each_seed_on_its_own() -> None:
+    """The moving average of seed 2 does not contain batches of seed 1."""
+    loss = _seeds_learning_curves_figure(TWO_SEEDS_EPOCHS, TWO_SEEDS_BATCHES).axes[0]
+    _, validation_1, training_2, validation_2 = loss.get_lines()
+
+    assert x_values(training_2) == [0.5, 1.0, 1.5, 2.0]
+    assert y_values(training_2) == pytest.approx([1.0, 0.8, 2.3 / 3, 0.7])
+    assert y_values(validation_1) == [0.5, 0.3]
+    assert y_values(validation_2) == pytest.approx([0.6, 0.4])
+
+
+def test_seeds_learning_curves_zoom_into_the_accuracy() -> None:
+    """The lowest validation accuracy is 0.8, so the axis starts at 0.75."""
+    accuracy = _seeds_learning_curves_figure(TWO_SEEDS_EPOCHS, TWO_SEEDS_BATCHES).axes[
+        1
+    ]
+
+    assert accuracy.get_ylim() == (0.75, 1)
+    assert "from 75%" in accuracy.get_title(loc="left")
+
+
+def test_seeds_legend_names_every_seed() -> None:
+    figure = _seeds_learning_curves_figure(TWO_SEEDS_EPOCHS, TWO_SEEDS_BATCHES)
+
+    labels = [text.get_text() for text in figure.legends[0].get_texts()]
+    assert labels[:2] == ["Seed 1", "Seed 2"]
+
+
+def test_seeds_most_changed_batches_share_the_stretch_of_the_mean_loss() -> None:
+    """Seed 2 changes most elsewhere, but both seeds show the same batches."""
+    large = batches_with_losses([4.0] * 300 + [0.5] * 300)
+    small = [
+        replace(batch, seed=2)
+        for batch in batches_with_losses([1.0] * 100 + [0.5] * 500)
+    ]
+    figure = _seeds_most_changed_batches_figure(large + small)
+
+    for line in figure.axes[0].get_lines():
+        assert x_values(line) == list(range(226, 426))
+    assert "epoch 1, batches 226 to 425" in figure.get_suptitle()
+
+
+def test_save_seeds_figures_write_svg_and_png(tmp_path: Path) -> None:
+    curves, batches = tmp_path / "curves", tmp_path / "batches"
+
+    assert_svg_and_png(
+        save_seeds_learning_curves(TWO_SEEDS_EPOCHS, TWO_SEEDS_BATCHES, curves), curves
+    )
+    assert_svg_and_png(
+        save_seeds_most_changed_batches(TWO_SEEDS_BATCHES, batches), batches
+    )
