@@ -68,10 +68,13 @@ def learning_curves_path(
     *,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
-    """Path of the learning curves diagram of one run, next to its epoch CSV."""
+    """Path of the learning curves diagram of one run, next to its epoch CSV.
+
+    It has no file extension, because `save_figure` adds one per format.
+    """
     return (
         experiment_output_dir(experiment, output_dir=output_dir)
-        / f"{build_prefix(variant_id, seed)}_learning_curves.png"
+        / f"{build_prefix(variant_id, seed)}_learning_curves"
     )
 
 
@@ -82,10 +85,13 @@ def most_changed_batches_path(
     *,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> Path:
-    """Path of the diagram of the most changed batches, next to the epoch CSV."""
+    """Path of the diagram of the most changed batches, next to the epoch CSV.
+
+    It has no file extension, because `save_figure` adds one per format.
+    """
     return (
         experiment_output_dir(experiment, output_dir=output_dir)
-        / f"{build_prefix(variant_id, seed)}_most_changed_batches.svg"
+        / f"{build_prefix(variant_id, seed)}_most_changed_batches"
     )
 
 

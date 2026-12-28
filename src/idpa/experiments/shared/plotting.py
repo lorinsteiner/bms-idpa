@@ -17,6 +17,13 @@ from matplotlib.ticker import (
 from idpa.experiments.shared.output import BatchResult, EpochResult
 from idpa.lib.files import ensure_dir
 
+# Every diagram is saved once in each of these formats. Matplotlib supports others too,
+# for example "pdf".
+FIGURE_FORMATS = ("svg", "png")
+
+# Resolution of pixel formats such as PNG. Vector formats stay sharp at any size.
+FIGURE_DPI = 1000
+
 # Single batches are noisy, so the training line is a moving average over the last batches.
 SMOOTHING_WINDOW = 50
 
@@ -66,6 +73,21 @@ def _add_title_and_legend(figure: Figure, title: str) -> None:
         frameon=False,
         labelcolor=TEXT_COLOR,
     )
+
+
+def save_figure(figure: Figure, base_path: Path) -> list[Path]:
+    """Save a figure in every format of `FIGURE_FORMATS` and return the paths.
+
+    `base_path` has no file extension. Each format adds its own.
+    """
+    ensure_dir(base_path.parent)
+    paths = []
+    for file_format in FIGURE_FORMATS:
+        # Not `with_suffix`: it would cut off a name that contains a dot.
+        path = base_path.with_name(f"{base_path.name}.{file_format}")
+        figure.savefig(path, format=file_format, dpi=FIGURE_DPI)
+        paths.append(path)
+    return paths
 
 
 def learning_curves_figure(
@@ -130,12 +152,10 @@ def learning_curves_figure(
 
 
 def save_learning_curves(
-    epochs: Sequence[EpochResult], batches: Sequence[BatchResult], path: Path
-) -> Path:
-    """Draw the learning curves of one run and save them as an image at `path`."""
-    ensure_dir(path.parent)
-    learning_curves_figure(epochs, batches).savefig(path, dpi=500)
-    return path
+    epochs: Sequence[EpochResult], batches: Sequence[BatchResult], base_path: Path
+) -> list[Path]:
+    """Draw the learning curves of one run and save them with `save_figure`."""
+    return save_figure(learning_curves_figure(epochs, batches), base_path)
 
 
 def epoch_with_most_change(batches: Sequence[BatchResult]) -> int:
@@ -229,8 +249,8 @@ def most_changed_batches_figure(batches: Sequence[BatchResult]) -> Figure:
     return figure
 
 
-def save_most_changed_batches(batches: Sequence[BatchResult], path: Path) -> Path:
-    """Draw the batches with the most change and save them as an image at `path`."""
-    ensure_dir(path.parent)
-    most_changed_batches_figure(batches).savefig(path)
-    return path
+def save_most_changed_batches(
+    batches: Sequence[BatchResult], base_path: Path
+) -> list[Path]:
+    """Draw the batches with the most change and save them with `save_figure`."""
+    return save_figure(most_changed_batches_figure(batches), base_path)

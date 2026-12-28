@@ -40,20 +40,20 @@ def run(
     )
     summary = evaluate_run(baseline, "K0", seed, experiment, None, device, output_dir)
     aggregate_results(experiment, output_dir)
-    diagram = save_learning_curves(
+    curves_paths = save_learning_curves(
         trained.epochs,
         trained.batches,
         learning_curves_path(experiment, "K0", seed, output_dir=output_dir),
     )
 
-    batches_diagram = save_most_changed_batches(
+    batches_paths = save_most_changed_batches(
         trained.batches,
         most_changed_batches_path(experiment, "K0", seed, output_dir=output_dir),
     )
 
     print(f"Final validation accuracy: {trained.epochs[-1].validation_accuracy:.4f}")
     print(f"Test accuracy: {summary.test_accuracy:.4f}")
-    print(f"Learning curves: {diagram}")
-    print(f"Most changed batches: {batches_diagram}")
+    print(f"Learning curves: {', '.join(map(str, curves_paths))}")
+    print(f"Most changed batches: {', '.join(map(str, batches_paths))}")
 
     return summary

@@ -1,12 +1,16 @@
 from pathlib import Path
 
+import numpy as np
 import pytest
+from matplotlib.figure import Figure
+from matplotlib.lines import Line2D
 
 from idpa.experiments.shared.output import BatchResult, EpochResult
 from idpa.experiments.shared.plotting import (
     epoch_with_most_change,
     learning_curves_figure,
     most_changed_batches_figure,
+    save_figure,
     save_learning_curves,
     save_most_changed_batches,
     stretch_with_most_change,
@@ -25,14 +29,23 @@ BATCHES = [
 ]
 
 
+# Matplotlib types line data as ArrayLike, which cannot be indexed or iterated.
+def x_values(line: Line2D) -> list[float]:
+    return np.asarray(line.get_xdata()).tolist()
+
+
+def y_values(line: Line2D) -> list[float]:
+    return np.asarray(line.get_ydata()).tolist()
+
+
 def test_learning_curves_place_batches_and_validation_on_one_epoch_axis() -> None:
     """The last batch of an epoch and its validation share the same x position."""
     figure = learning_curves_figure(EPOCHS, BATCHES)
 
     for axes in figure.axes:
         training, validation = axes.get_lines()
-        assert list(training.get_xdata()) == [0.5, 1.0, 1.5, 2.0]
-        assert list(validation.get_xdata()) == [1, 2]
+        assert x_values(training) == [0.5, 1.0, 1.5, 2.0]
+        assert x_values(validation) == [1, 2]
 
 
 def test_learning_curves_show_smoothed_training_and_raw_validation() -> None:
@@ -40,17 +53,31 @@ def test_learning_curves_show_smoothed_training_and_raw_validation() -> None:
     loss, accuracy = learning_curves_figure(EPOCHS, BATCHES).axes
 
     # Fewer batches than the window: each point averages all batches so far.
-    assert list(loss.get_lines()[0].get_ydata()) == pytest.approx(
-        [0.8, 0.6, 1.7 / 3, 0.5]
-    )
-    assert list(loss.get_lines()[1].get_ydata()) == [0.5, 0.3]
-    assert list(accuracy.get_lines()[1].get_ydata()) == [0.8, 0.9]
+    assert y_values(loss.get_lines()[0]) == pytest.approx([0.8, 0.6, 1.7 / 3, 0.5])
+    assert y_values(loss.get_lines()[1]) == [0.5, 0.3]
+    assert y_values(accuracy.get_lines()[1]) == [0.8, 0.9]
 
 
-def test_save_learning_curves_writes_png(tmp_path: Path) -> None:
-    path = save_learning_curves(EPOCHS, BATCHES, tmp_path / "new" / "curves.png")
+def assert_svg_and_png(paths: list[Path], base_path: Path) -> None:
+    """The paths are one real SVG and one real PNG, named after the base path."""
+    svg, png = paths
+    assert svg == base_path.with_name(f"{base_path.name}.svg")
+    assert png == base_path.with_name(f"{base_path.name}.png")
+    assert "<svg" in svg.read_text(encoding="utf-8")
+    assert png.read_bytes().startswith(b"\x89PNG")
 
-    assert path.read_bytes().startswith(b"\x89PNG")
+
+def test_save_figure_keeps_dots_in_the_name(tmp_path: Path) -> None:
+    """A dot in the name is not a file extension, so nothing is cut off."""
+    base_path = tmp_path / "rate_0.1"
+
+    assert_svg_and_png(save_figure(Figure(), base_path), base_path)
+
+
+def test_save_learning_curves_writes_svg_and_png(tmp_path: Path) -> None:
+    base_path = tmp_path / "new" / "curves"
+
+    assert_svg_and_png(save_learning_curves(EPOCHS, BATCHES, base_path), base_path)
 
 
 def batches_with_losses(*epochs: list[float]) -> list[BatchResult]:
@@ -105,9 +132,9 @@ def test_most_changed_batches_are_the_stretch_with_most_change() -> None:
     figure = most_changed_batches_figure(batches_with_losses([2.0] * 600, late))
 
     raw, smoothed = figure.axes[0].get_lines()
-    assert list(raw.get_xdata()) == list(range(226, 426))
-    assert list(raw.get_ydata()) == late[225:425]
-    assert (smoothed.get_ydata()[0], smoothed.get_ydata()[-1]) == (2.0, 0.5)
+    assert x_values(raw) == list(range(226, 426))
+    assert y_values(raw) == late[225:425]
+    assert (y_values(smoothed)[0], y_values(smoothed)[-1]) == (2.0, 0.5)
     assert "epoch 2, batches 226 to 425" in figure.get_suptitle()
 
 
@@ -118,14 +145,14 @@ def test_most_changed_batches_come_from_one_epoch() -> None:
 
     for axes in (loss, accuracy):
         for line in axes.get_lines():
-            assert list(line.get_xdata()) == [1, 2]
-    assert list(loss.get_lines()[0].get_ydata()) == [0.8, 0.4]
-    assert list(loss.get_lines()[1].get_ydata()) == pytest.approx([0.8, 0.6])
-    assert list(accuracy.get_lines()[0].get_ydata()) == [0.6, 0.8]
+            assert x_values(line) == [1, 2]
+    assert y_values(loss.get_lines()[0]) == [0.8, 0.4]
+    assert y_values(loss.get_lines()[1]) == pytest.approx([0.8, 0.6])
+    assert y_values(accuracy.get_lines()[0]) == [0.6, 0.8]
     assert "epoch 1" in figure.get_suptitle()
 
 
-def test_save_most_changed_batches_writes_svg(tmp_path: Path) -> None:
-    path = save_most_changed_batches(BATCHES, tmp_path / "new" / "batches.svg")
+def test_save_most_changed_batches_writes_svg_and_png(tmp_path: Path) -> None:
+    base_path = tmp_path / "new" / "batches"
 
-    assert "<svg" in path.read_text()
+    assert_svg_and_png(save_most_changed_batches(BATCHES, base_path), base_path)
