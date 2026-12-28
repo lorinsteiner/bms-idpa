@@ -136,6 +136,22 @@ We record one `EpochResult` row after every epoch:
 For the running average, each batch counts with the predictions the model made before that batch's weight update. The
 training values therefore describe the model during the epoch, not the model at its end. In epoch 1 the training accuracy can be lower than the validation accuracy.
 
+### Per batch
+
+We record one `BatchResult` row for every training batch and save the rows in a separate file per run, for example
+`K0_seed-6137782349153105191_batches.csv`. An epoch has 1,563 batches. The last one has 16 images instead of 32.
+
+| Column           | Meaning                                                          |
+| ---------------- | ---------------------------------------------------------------- |
+| `epoch_index`    | Epoch of the batch, starting at 1                                |
+| `batch_index`    | Position of the batch in its epoch, starting at 1 in every epoch |
+| `train_loss`     | Mean cross-entropy of the batch, before its weight update        |
+| `train_accuracy` | Share of correctly classified images in the batch, from 0 to 1   |
+
+These values show how a model learns within an epoch. They are raw and noisy, because one image changes the accuracy of
+a batch by about 3 percentage points. We smooth them only in the diagrams. No hypothesis test uses them. We measure the
+validation set only once per epoch.
+
 ### Per run
 
 We record one `RunSummary` row for every run after training:

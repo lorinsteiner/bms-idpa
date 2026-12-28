@@ -52,11 +52,12 @@ def _with_variant(variant: str, accuracy_offset: float) -> list[tuple]:
 
 
 def test_aggregate_by_variant_test_accuracy() -> None:
-    """Mean, sample standard deviation, minimum, maximum, range and diff to K0."""
+    """Mean, median, sample standard deviation, minimum, maximum, range and diff to K0."""
     result = aggregate_by_variant(_summaries())
 
     k0 = result.loc["K0"]
     assert k0["test_accuracy_mean"] == pytest.approx(0.89)
+    assert k0["test_accuracy_median"] == pytest.approx(0.89)
     assert k0["test_accuracy_std"] == pytest.approx(0.01)
     assert k0["test_accuracy_min"] == pytest.approx(0.88)
     assert k0["test_accuracy_max"] == pytest.approx(0.90)
@@ -65,6 +66,8 @@ def test_aggregate_by_variant_test_accuracy() -> None:
 
     k1 = result.loc["K1"]
     assert k1["test_accuracy_mean"] == pytest.approx(0.87)
+    # The middle value of 0.85, 0.86 and 0.90, below the mean.
+    assert k1["test_accuracy_median"] == pytest.approx(0.86)
     # Squared deviations 0.0004 + 0.0001 + 0.0009, divided by n - 1 = 2.
     assert k1["test_accuracy_std"] == pytest.approx(math.sqrt(0.0007))
     assert k1["test_accuracy_range"] == pytest.approx(0.05)

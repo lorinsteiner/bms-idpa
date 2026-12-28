@@ -9,6 +9,7 @@ from idpa.lib.ai.neuralnetwork.variant import Variant
 class ExperimentType(StrEnum):
     PILOT = "pilot"
     MAIN = "main"
+    SMOKE_TEST = "smoke-test"
 
 
 @dataclass(frozen=True)
@@ -21,6 +22,18 @@ class EpochResult:
     validation_loss: float
     validation_accuracy: float
     time_s: float
+
+
+@dataclass(frozen=True)
+class BatchResult:
+    """Training values of one batch, measured before its weight update."""
+
+    variant: str  # variant id
+    seed: int
+    epoch_index: int
+    batch_index: int  # starts at 1 in every epoch
+    train_loss: float
+    train_accuracy: float
 
 
 @dataclass(frozen=True)

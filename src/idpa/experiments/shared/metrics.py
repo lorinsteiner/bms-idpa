@@ -13,7 +13,7 @@ from torch.utils.data import DataLoader
 
 @dataclass(frozen=True)
 class Metrics:
-    """Mean loss and accuracy (fraction 0-1) of a model over one dataset."""
+    """Mean loss and accuracy (fraction 0-1) of a model over a dataset or batch."""
 
     loss: float
     accuracy: float
@@ -26,25 +26,37 @@ class MetricsTracker:
         self.summed_loss = 0.0
         self.correct_predictions_count = 0
         self.image_count = 0
+        self.batch_metrics: list[Metrics] = []
 
     def update(
         self, batch_loss: torch.Tensor, outputs: torch.Tensor, labels: torch.Tensor
     ) -> None:
-        """Add one batch. The loss is weighted by the batch size, because the last
-        batch of an epoch can be smaller than the others."""
+        """Add one batch and store its own metrics.
+
+        The loss is weighted by the batch size, because the last batch of an epoch
+        can be smaller than the others.
+        """
         batch_size = len(labels)
         predictions = outputs.argmax(dim=1)
 
-        self.summed_loss += batch_loss.item() * batch_size
-        self.correct_predictions_count += int(predictions.eq(labels).sum().item())
+        loss = batch_loss.item()
+        correct_predictions = int(predictions.eq(labels).sum().item())
+
+        self.summed_loss += loss * batch_size
+        self.correct_predictions_count += correct_predictions
         self.image_count += batch_size
 
-    def result(self) -> Metrics:
-        """Return the mean loss and accuracy over all batches added so far."""
+        self.batch_metrics.append(
+            Metrics(loss=loss, accuracy=correct_predictions / batch_size)
+        )
+
+    def result(self) -> tuple[Metrics, list[Metrics]]:
+        """Return the mean metrics over all batches added so far, and the metrics of
+        each single batch in the order they were added."""
         return Metrics(
             loss=self.summed_loss / self.image_count,
             accuracy=self.correct_predictions_count / self.image_count,
-        )
+        ), self.batch_metrics
 
 
 def evaluate(
@@ -70,4 +82,5 @@ def evaluate(
 
             tracker.update(batch_loss, outputs, labels)
 
-    return tracker.result()
+    metrics, _ = tracker.result()
+    return metrics
