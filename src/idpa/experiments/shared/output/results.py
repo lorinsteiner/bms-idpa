@@ -61,6 +61,20 @@ def batches_csv_path(
     )
 
 
+def learning_curves_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of the learning curves diagram of one run, next to its epoch CSV."""
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}_learning_curves.png"
+    )
+
+
 def summary_csv_path(
     experiment: ExperimentType,
     *,

@@ -53,6 +53,7 @@ def aggregate_by_variant(summaries: pd.DataFrame) -> pd.DataFrame:
     """
     result = summaries.groupby("variant").agg(
         test_accuracy_mean=("test_accuracy", "mean"),
+        test_accuracy_median=("test_accuracy", "median"),
         test_accuracy_std=("test_accuracy", "std"),
         test_accuracy_min=("test_accuracy", "min"),
         test_accuracy_max=("test_accuracy", "max"),
@@ -65,7 +66,7 @@ def aggregate_by_variant(summaries: pd.DataFrame) -> pd.DataFrame:
         result["test_accuracy_max"] - result["test_accuracy_min"]
     )
     result["test_accuracy_diff_to_k0"] = (
-        result["test_accuracy_mean"] - result.loc["K0", "test_accuracy_mean"]
+        result["test_accuracy_mean"] - result["test_accuracy_mean"].loc["K0"]
     )
 
     result = result.sort_index(key=lambda x: x.str.removeprefix("K").astype(int))
@@ -79,17 +80,18 @@ def compare_initializations(by_variant: pd.DataFrame) -> pd.DataFrame:
     Positive accuracy difference: He is better. Negative epochs difference: He
     learns faster. Incomplete pairs are left out.
     """
+    accuracy = by_variant["test_accuracy_mean"]
+    epochs_to_target = by_variant["epochs_to_target_mean"]
+
     rows = []
     for activation, (he_id, xavier_id) in INITIALIZATION_PAIRS.items():
         if he_id not in by_variant.index or xavier_id not in by_variant.index:
             continue
 
-        he_test_accuracy_mean = by_variant.loc[he_id, "test_accuracy_mean"]
-        xavier_test_accuracy_mean = by_variant.loc[xavier_id, "test_accuracy_mean"]
-        he_epochs_to_target_mean = by_variant.loc[he_id, "epochs_to_target_mean"]
-        xavier_epochs_to_target_mean = by_variant.loc[
-            xavier_id, "epochs_to_target_mean"
-        ]
+        he_test_accuracy_mean = accuracy.loc[he_id]
+        xavier_test_accuracy_mean = accuracy.loc[xavier_id]
+        he_epochs_to_target_mean = epochs_to_target.loc[he_id]
+        xavier_epochs_to_target_mean = epochs_to_target.loc[xavier_id]
 
         rows.append(
             {

@@ -8,7 +8,9 @@ from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
     ExperimentType,
     RunSummary,
+    learning_curves_path,
 )
+from idpa.experiments.shared.plotting import save_learning_curves
 from idpa.experiments.shared.random import enable_determinism, seeds
 from idpa.experiments.shared.training import train_and_save
 from idpa.experiments.shared.variants import baseline
@@ -21,7 +23,7 @@ def run(
     epochs: int = SMOKE_TEST_EPOCHS,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> RunSummary:
-    """Run K0 with one seed through training, test evaluation and aggregation.
+    """Run K0 with one seed through training, evaluation, aggregation and plotting.
 
     The results go into their own folder.
     """
@@ -34,8 +36,14 @@ def run(
     )
     summary = evaluate_run(baseline, "K0", seed, experiment, None, device, output_dir)
     aggregate_results(experiment, output_dir)
+    diagram = save_learning_curves(
+        trained.epochs,
+        trained.batches,
+        learning_curves_path(experiment, "K0", seed, output_dir=output_dir),
+    )
 
     print(f"Final validation accuracy: {trained.epochs[-1].validation_accuracy:.4f}")
     print(f"Test accuracy: {summary.test_accuracy:.4f}")
+    print(f"Learning curves: {diagram}")
 
     return summary
