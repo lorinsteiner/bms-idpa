@@ -2,11 +2,11 @@ import subprocess
 import sys
 
 import pytest
-from torch import optim, nn
+from torch import nn, optim
 
+from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
-from idpa.experiments.shared.variants import variants
 
 
 def _count_parameters(nn: NeuralNetwork) -> int:
