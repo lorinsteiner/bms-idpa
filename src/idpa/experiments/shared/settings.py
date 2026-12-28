@@ -2,6 +2,11 @@ from enum import StrEnum
 
 import torch
 
+# Fixed after the pilot and before the main study, see docs/pilot.md.
+# Every configuration uses the same values.
+EPOCHS = 20
+TARGET_VALIDATION_ACCURACY = 0.88
+
 
 class DeviceType(StrEnum):
     AUTO = "auto"
