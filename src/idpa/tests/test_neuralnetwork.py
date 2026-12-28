@@ -6,12 +6,9 @@ from torch import optim, nn
 from torch.nn import Linear
 
 from idpa.experiments.shared import settings
-from idpa.experiments.shared.settings import DeviceType, init_settings
+from idpa.experiments.shared.settings import DeviceType
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
-
-if not hasattr(settings, "DEVICE"):
-    init_settings(DeviceType.CPU)
 
 from idpa.experiments.shared.variants import variants
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
