@@ -121,7 +121,10 @@ def compare_initializations(by_variant: pd.DataFrame) -> pd.DataFrame:
 def aggregate_results(
     experiment: ExperimentType, output_dir: Path = DEFAULT_OUTPUT_DIR
 ) -> AggregatedResults:
-    """Aggregate `summary.csv` and save both tables next to it."""
+    """Aggregate `summary.csv` and save both tables next to it.
+
+    Without a complete He and Xavier pair, `initializations` is empty and not saved.
+    """
     summaries = read_csv_dataframe(summary_csv_path(experiment, output_dir=output_dir))
 
     by_variant = aggregate_by_variant(summaries)
@@ -129,7 +132,8 @@ def aggregate_results(
 
     folder = experiment_output_dir(experiment, output_dir=output_dir)
     save_table(by_variant, folder / "by_variant")
-    save_table(initializations, folder / "initializations")
+    if not initializations.empty:
+        save_table(initializations, folder / "initializations")
 
     return AggregatedResults(by_variant, initializations)
 

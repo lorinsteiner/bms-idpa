@@ -30,6 +30,9 @@ def run(
 
     The results go into their own folder.
     """
+    print("SMOKE TEST")
+    print(f"Starting on {device} with {epochs} epochs")
+
     enable_determinism()
     experiment = ExperimentType.SMOKE_TEST
     seed = seeds[0]

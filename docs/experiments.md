@@ -87,8 +87,8 @@ Every configuration uses these settings, except where the configuration table li
 | Batch size            | 32                                                                                                   | [`loaders.py`](../src/idpa/experiments/shared/dataset/loaders.py)             |
 | Shuffling             | The run seed reshuffles the training set every epoch. The validation and test sets keep their order. | [`loaders.py`](../src/idpa/experiments/shared/dataset/loaders.py)             |
 | Biases                | 0 at the start                                                                                       | [`initialization.py`](../src/idpa/lib/ai/neuralnetwork/initialization.py)     |
-| Epochs                | Open. The pilot sets it, see [#21](https://github.com/lorinsteiner/bms-idpa/issues/21).              | Not set yet                                                                   |
-| Target accuracy       | Open. The pilot sets it, see [#21](https://github.com/lorinsteiner/bms-idpa/issues/21).              | Not set yet                                                                   |
+| Epochs                | 20 for every configuration, chosen in the [pilot](./pilot.md)                                        | [`settings.py`](../src/idpa/experiments/shared/settings.py)                   |
+| Target accuracy       | Validation accuracy of 88 %, chosen in the [pilot](./pilot.md)                                       | [`settings.py`](../src/idpa/experiments/shared/settings.py)                   |
 
 ### Weight initialization
 
@@ -169,7 +169,7 @@ No training step and no decision uses the test set. We evaluate it exactly once 
 
 1. Pilot, [#21](https://github.com/lorinsteiner/bms-idpa/issues/21). We train K0 with the five seeds and look only at
    the validation set. From the learning curves we set the number of epochs and the target accuracy for all
-   configurations.
+   configurations. [pilot.md](./pilot.md) documents the results and the decision.
 2. Main study, [#23](https://github.com/lorinsteiner/bms-idpa/issues/23). We train all 12 configurations with all 5
    seeds. Every run uses the same data split and the number of epochs from the pilot.
 3. Evaluation, [#20](https://github.com/lorinsteiner/bms-idpa/issues/20). We evaluate each trained model on the test set
