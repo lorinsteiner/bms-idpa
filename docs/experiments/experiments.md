@@ -1,7 +1,7 @@
 # Experiments
 
 This document describes the configurations of our ablation study, the settings that stay fixed and the values we
-measure. [about.md](./about.md) describes the research goal. [`variants.py`](../src/idpa/experiments/shared/variants.py)
+measure. [about.md](../about.md) describes the research goal. [`variants.py`](../../src/idpa/experiments/shared/variants.py)
 defines the configurations in code.
 
 ## Overview
@@ -72,23 +72,23 @@ step of K11 is one tenth the size of a step of K10. In the long run, the steps o
 
 Every configuration uses these settings, except where the configuration table lists a change.
 
-| Setting               | Value                                                                                                | Defined in                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Dataset               | Fashion-MNIST, 28 × 28 grayscale images, 10 classes                                                  | [about.md](./about.md#dataset)                                                |
-| Data split            | 50,000 training, 10,000 validation and 10,000 test images, stratified by class                       | [`split.py`](../src/idpa/experiments/shared/dataset/split.py)                 |
-| Images per class      | 5,000 in the training set, 1,000 in the validation set, 1,000 in the test set                        | [`split.py`](../src/idpa/experiments/shared/dataset/split.py)                 |
-| Split seed            | `20261221`, set once and separate from the run seeds                                                 | [`split.py`](../src/idpa/experiments/shared/dataset/split.py)                 |
-| Preprocessing         | Pixels scaled to $[0, 1]$ and flattened to 784 values                                                | [`fashion_mnist.py`](../src/idpa/experiments/shared/dataset/fashion_mnist.py) |
-| Input layer           | 784 neurons                                                                                          | [`variants.py`](../src/idpa/experiments/shared/variants.py)                   |
-| Output layer          | 10 neurons                                                                                           | [`variants.py`](../src/idpa/experiments/shared/variants.py)                   |
-| Hidden layers of K0   | 2 layers with 128 neurons each, ReLU                                                                 | [`variants.py`](../src/idpa/experiments/shared/variants.py)                   |
-| Loss function         | Cross-entropy. The loss applies the softmax itself.                                                  | [`loss.py`](../src/idpa/lib/ai/neuralnetwork/loss.py)                         |
-| Optimizer of K0 to K9 | Adam, $\eta = 0.001$                                                                                 | [`variants.py`](../src/idpa/experiments/shared/variants.py)                   |
-| Batch size            | 32                                                                                                   | [`loaders.py`](../src/idpa/experiments/shared/dataset/loaders.py)             |
-| Shuffling             | The run seed reshuffles the training set every epoch. The validation and test sets keep their order. | [`loaders.py`](../src/idpa/experiments/shared/dataset/loaders.py)             |
-| Biases                | 0 at the start                                                                                       | [`initialization.py`](../src/idpa/lib/ai/neuralnetwork/initialization.py)     |
-| Epochs                | 20 for every configuration, chosen in the [pilot](./pilot.md)                                        | [`settings.py`](../src/idpa/experiments/shared/settings.py)                   |
-| Target accuracy       | Validation accuracy of 88 %, chosen in the [pilot](./pilot.md)                                       | [`settings.py`](../src/idpa/experiments/shared/settings.py)                   |
+| Setting               | Value                                                                                                | Defined in                                                                       |
+| --------------------- | ---------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Dataset               | Fashion-MNIST, 28 × 28 grayscale images, 10 classes                                                  | [about.md](../about.md#dataset)                                                  |
+| Data split            | 50,000 training, 10,000 validation and 10,000 test images, stratified by class                       | [`split.py`](../../src/idpa/experiments/shared/dataset/split.py)                 |
+| Images per class      | 5,000 in the training set, 1,000 in the validation set, 1,000 in the test set                        | [`split.py`](../../src/idpa/experiments/shared/dataset/split.py)                 |
+| Split seed            | `20261221`, set once and separate from the run seeds                                                 | [`split.py`](../../src/idpa/experiments/shared/dataset/split.py)                 |
+| Preprocessing         | Pixels scaled to $[0, 1]$ and flattened to 784 values                                                | [`fashion_mnist.py`](../../src/idpa/experiments/shared/dataset/fashion_mnist.py) |
+| Input layer           | 784 neurons                                                                                          | [`variants.py`](../../src/idpa/experiments/shared/variants.py)                   |
+| Output layer          | 10 neurons                                                                                           | [`variants.py`](../../src/idpa/experiments/shared/variants.py)                   |
+| Hidden layers of K0   | 2 layers with 128 neurons each, ReLU                                                                 | [`variants.py`](../../src/idpa/experiments/shared/variants.py)                   |
+| Loss function         | Cross-entropy. The loss applies the softmax itself.                                                  | [`loss.py`](../../src/idpa/lib/ai/neuralnetwork/loss.py)                         |
+| Optimizer of K0 to K9 | Adam, $\eta = 0.001$                                                                                 | [`variants.py`](../../src/idpa/experiments/shared/variants.py)                   |
+| Batch size            | 32                                                                                                   | [`loaders.py`](../../src/idpa/experiments/shared/dataset/loaders.py)             |
+| Shuffling             | The run seed reshuffles the training set every epoch. The validation and test sets keep their order. | [`loaders.py`](../../src/idpa/experiments/shared/dataset/loaders.py)             |
+| Biases                | 0 at the start                                                                                       | [`initialization.py`](../../src/idpa/lib/ai/neuralnetwork/initialization.py)     |
+| Epochs                | 20 for every configuration, chosen in the [pilot](./pilot.md)                                        | [`settings.py`](../../src/idpa/experiments/shared/settings.py)                   |
+| Target accuracy       | Validation accuracy of 88 %, chosen in the [pilot](./pilot.md)                                       | [`settings.py`](../../src/idpa/experiments/shared/settings.py)                   |
 
 ### Weight initialization
 
@@ -105,7 +105,7 @@ In the formulas, $n_{in}$ is the number of inputs of a layer and $n_{out}$ is it
 
 ### Seeds
 
-We train every configuration once with each of these five seeds. [`random.py`](../src/idpa/experiments/shared/random.py)
+We train every configuration once with each of these five seeds. [`random.py`](../../src/idpa/experiments/shared/random.py)
 defines them.
 
 ```text
@@ -183,4 +183,4 @@ No training step and no decision uses the test set. We evaluate it exactly once 
   causes, and we can't separate them. A learning rate search for each optimizer would exceed the time budget of the
   project.
 - The results apply only to Fashion-MNIST, this architecture and these
-  settings. [about.md](./about.md#scope-and-limitations) describes the scope.
+  settings. [about.md](../about.md#scope-and-limitations) describes the scope.
