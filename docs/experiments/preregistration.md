@@ -8,7 +8,7 @@ This document fixes our hypotheses and evaluation rules before the main study. W
 
 We already had these results when we wrote this document. All of them come from the baseline K0:
 
-- The [smoke test](./smoke-test.md) checks that the pipeline works. It trained K0 with the seed `6137782349153105191` and measured it on the training, validation and test sets. The test accuracy was 88.43 % after 10 epochs and 89.56 % after 100 epochs. We used none of these results to choose a setting. Except for the number of epochs and the target accuracy, we chose the settings in [experiments.md](./experiments.md) based on the literature before we ran any experiments.
+- The [smoke test](./smoke-test.md) checks that the pipeline works. It trained K0 with the seed `6137782349153105191` and measured it on the training, validation and test sets. The test accuracy was 88.10 % (CPU) and 88.43 % (Apple GPU, MPS) after 10 epochs, and 89.56 % after 100 epochs. We used none of these results to choose a setting. Except for the number of epochs and the target accuracy, we chose the settings in [experiments.md](./experiments.md) based on the literature before we ran any experiments.
 - The [pilot](./pilot.md) trained K0 with all five seeds and measured it on the validation set. We used it to choose the number of epochs and the target accuracy.
 
 ## Hypotheses
