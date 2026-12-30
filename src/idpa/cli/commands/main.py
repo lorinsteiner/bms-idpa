@@ -1,9 +1,11 @@
 from typing import Annotated
+
 import typer
 
 
-def main(ctx: typer.Context,
-variant_ids: Annotated[
+def main(
+    ctx: typer.Context,
+    variant_ids: Annotated[
         list[int] | None,
         typer.Option(
             "--variant",
@@ -20,10 +22,19 @@ variant_ids: Annotated[
             min=1,
             help="Number of training epochs.",
         ),
-    ] = 30,) -> None:
+    ] = 30,
+    overwrite: Annotated[
+        bool,
+        typer.Option(
+            "--overwrite",
+            "-o",
+            help="Overwrite existing results.",
+        ),
+    ] = False,
+) -> None:
     """
     Runs the main experiment.
     """
     from idpa.experiments import run_main
 
-    run_main(ctx.obj, variant_ids=variant_ids, epochs=epochs)
+    run_main(ctx.obj, variant_ids=variant_ids, epochs=epochs, overwrite=overwrite)

@@ -29,6 +29,7 @@ def run(
     epochs: int = MAIN_EPOCHS,
     variant_ids: list[int] | None = None,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
+    overwrite: bool = False,
 ) -> None:
     """Train every variant with every seed and draw all seeds into shared diagrams.
     After the training, the best variant is evaluated on the test set and a `summary.csv` is written.
@@ -55,7 +56,9 @@ def run(
         for seed in seeds:
             print(f"Seed {seed}")
 
-            if is_run_finished(experiment, f"K{i}", seed, epochs, output_dir):
+            if not overwrite and is_run_finished(
+                experiment, f"K{i}", seed, epochs, output_dir
+            ):
                 print(f"Run K{i} seed {seed} already finished, skipping.")
                 all_epochs.extend(
                     load_run_epochs(
@@ -71,7 +74,7 @@ def run(
                 )
 
             else:
-                print(f"Run K{i} seed {seed} not finished, training now.")
+                print(f"Run K{i} seed {seed}, training now.")
 
                 trained = train_and_save(
                     variant, f"K{i}", seed, epochs, experiment, device, output_dir
