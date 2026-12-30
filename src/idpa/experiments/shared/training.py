@@ -20,7 +20,7 @@ from idpa.experiments.shared.output import (
     save_run_epochs,
     summary_csv_path,
 )
-from idpa.experiments.shared.output.results import model_path
+from idpa.experiments.shared.output.results import model_path, load_run_epochs, completion_marker_path
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
@@ -144,6 +144,13 @@ def train_and_save(
     if a later step (such as the final test evaluation) fails. A retrained run
     loses its old summary row, because that row describes the old model.
     """
+    completion_marker = completion_marker_path(
+        experiment, variant_id, seed, output_dir=output_dir
+    )
+
+    if completion_marker.is_file():
+        completion_marker.unlink()
+
     run = train_run(variant, variant_id, seed, epochs, device)
     remove_run_summary(
         variant_id, seed, summary_csv_path(experiment, output_dir=output_dir)
@@ -159,5 +166,38 @@ def train_and_save(
         run.model.state_dict(),
         model_path(experiment, variant_id, seed, output_dir=output_dir),
     )
+    completion_marker.touch()
 
     return run
+
+
+def is_run_finished(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    expected_epochs: int,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> bool:
+    """Return whether the run is complete for the requested number of epochs.
+
+    The completion marker, epoch CSV, batch CSV and model weights must all exist
+    as files. The epoch CSV must contain exactly `expected_epochs` records.
+    """
+    completion_marker = completion_marker_path(
+        experiment, variant_id, seed, output_dir=output_dir
+    )
+    path_csv = run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
+    batch_csv = batches_csv_path(experiment, variant_id, seed, output_dir=output_dir)
+    model_file = model_path(experiment, variant_id, seed, output_dir=output_dir)
+
+    if (
+        not completion_marker.is_file()
+        or not path_csv.is_file()
+        or not batch_csv.is_file()
+        or not model_file.is_file()
+    ):
+        return False
+
+    epochs = load_run_epochs(path_csv)
+
+    return len(epochs) == expected_epochs

@@ -101,6 +101,25 @@ def model_path(
     )
 
 
+def completion_marker_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of a marker file that indicates that one run has been completed.
+
+    The file is empty, and its existence is used to check if the run has been
+    completed. It is written after the model weights have been saved, so it is
+    only present if the run has been fully trained and saved.
+    """
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}.done"
+    )
+
+
 def save_run_epochs(epochs: Sequence[EpochResult], path: Path) -> Path:
     return save_csv(path, epochs)
 
