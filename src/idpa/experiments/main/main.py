@@ -31,8 +31,10 @@ def run(
     output_dir: Path = DEFAULT_OUTPUT_DIR,
     overwrite: bool = False,
 ) -> None:
-    """Train every variant with every seed and draw all seeds into shared diagrams.
-    After the training, the best variant is evaluated on the test set and a `summary.csv` is written.
+    """Run selected variants across all seeds and plot the results per variant.
+
+    Reuse completed runs unless `overwrite` is set. Include both loaded and
+    newly trained runs in the plots.
     """
     print("MAIN")
     print(f"Starting on {device} with {epochs} epochs and {len(seeds)} seeds")
@@ -72,7 +74,6 @@ def run(
                         )
                     )
                 )
-
             else:
                 print(f"Run K{i} seed {seed}, training now.")
 

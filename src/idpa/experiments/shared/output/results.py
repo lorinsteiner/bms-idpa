@@ -9,8 +9,9 @@ from idpa.experiments.shared.output import (
     RunSummary,
     SavedRunPaths,
 )
+from idpa.experiments.shared.output.data import RunMetadata
 from idpa.experiments.shared.paths import PROJECT_ROOT
-from idpa.lib.files import append_csv_row, read_csv, save_csv
+from idpa.lib.files import append_csv_row, read_csv, save_csv, save_json
 
 # Absolute, so results land in the project root no matter where Python is started from
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "output" / "experiments"
@@ -117,6 +118,20 @@ def completion_marker_path(
     return (
         experiment_output_dir(experiment, output_dir=output_dir)
         / f"{build_prefix(variant_id, seed)}.done"
+    )
+
+
+def metadata_path(
+    experiment: ExperimentType,
+    variant_id: str,
+    seed: int,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Path of the metadata JSON file of one run, next to its epoch CSV."""
+    return (
+        experiment_output_dir(experiment, output_dir=output_dir)
+        / f"{build_prefix(variant_id, seed)}_metadata.json"
     )
 
 
@@ -239,3 +254,16 @@ def load_run_batches(path: Path) -> list[BatchResult]:
         results.append(batch_result)
 
     return results
+
+
+def save_run_metadata(
+    metadata: RunMetadata,
+    *,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> Path:
+    """Write one run's metadata as JSON and return the saved path."""
+    path = metadata_path(
+        metadata.experiment, metadata.variant_id, metadata.seed, output_dir=output_dir
+    )
+    save_json(path, metadata)
+    return path

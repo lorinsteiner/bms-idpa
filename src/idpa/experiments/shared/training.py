@@ -1,12 +1,13 @@
 import time
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
-from idpa.experiments.shared.dataset.loaders import create_training_loaders
+from idpa.experiments.shared.dataset.loaders import BATCH_SIZE, create_training_loaders
 from idpa.experiments.shared.metrics import Metrics, MetricsTracker, evaluate
 from idpa.experiments.shared.output import (
     DEFAULT_OUTPUT_DIR,
@@ -20,11 +21,19 @@ from idpa.experiments.shared.output import (
     save_run_epochs,
     summary_csv_path,
 )
-from idpa.experiments.shared.output.results import model_path, load_run_epochs, completion_marker_path
+from idpa.experiments.shared.output.data import RunMetadata
+from idpa.experiments.shared.output.results import (
+    completion_marker_path,
+    load_run_epochs,
+    metadata_path,
+    model_path,
+    save_run_metadata,
+)
 from idpa.lib.ai.neuralnetwork.loss import loss_module
 from idpa.lib.ai.neuralnetwork.neuralnetwork import NeuralNetwork
 from idpa.lib.ai.neuralnetwork.optimization import build_optimizer
 from idpa.lib.ai.neuralnetwork.variant import Variant
+from idpa.lib.data.git import get_git_commit_hash
 
 
 @dataclass(frozen=True)
@@ -137,8 +146,10 @@ def train_and_save(
     device: torch.device,
     output_dir: Path = DEFAULT_OUTPUT_DIR,
 ) -> TrainedRun:
-    """Train one run with `train_run` and save its epoch CSV, batch CSV and model
-    weights.
+    """Train one run and save epoch and batch CSVs, metadata and model weights.
+
+    Capture the configuration, Git revision and UTC timestamp before training.
+    Mark the run complete only after all four files have been saved.
 
     The files are written right after training, so the epoch results are kept even
     if a later step (such as the final test evaluation) fails. A retrained run
@@ -151,6 +162,18 @@ def train_and_save(
     if completion_marker.is_file():
         completion_marker.unlink()
 
+    metadata = RunMetadata(
+        experiment=experiment,
+        variant_id=variant_id,
+        variant=variant,
+        seed=seed,
+        epochs=epochs,
+        batch_size=BATCH_SIZE,
+        device=device,
+        git_commit_hash=get_git_commit_hash(),
+        timestamp=datetime.now(UTC),
+    )
+
     run = train_run(variant, variant_id, seed, epochs, device)
     remove_run_summary(
         variant_id, seed, summary_csv_path(experiment, output_dir=output_dir)
@@ -162,6 +185,7 @@ def train_and_save(
         run.batches,
         batches_csv_path(experiment, variant_id, seed, output_dir=output_dir),
     )
+    save_run_metadata(metadata, output_dir=output_dir)
     torch.save(
         run.model.state_dict(),
         model_path(experiment, variant_id, seed, output_dir=output_dir),
@@ -180,8 +204,9 @@ def is_run_finished(
 ) -> bool:
     """Return whether the run is complete for the requested number of epochs.
 
-    The completion marker, epoch CSV, batch CSV and model weights must all exist
-    as files. The epoch CSV must contain exactly `expected_epochs` records.
+    Require a completion marker, epoch and batch CSVs, metadata JSON and model
+    weights. Only the epoch CSV is read. It must contain exactly `expected_epochs`
+    records.
     """
     completion_marker = completion_marker_path(
         experiment, variant_id, seed, output_dir=output_dir
@@ -189,12 +214,14 @@ def is_run_finished(
     path_csv = run_csv_path(experiment, variant_id, seed, output_dir=output_dir)
     batch_csv = batches_csv_path(experiment, variant_id, seed, output_dir=output_dir)
     model_file = model_path(experiment, variant_id, seed, output_dir=output_dir)
+    metadata_file = metadata_path(experiment, variant_id, seed, output_dir=output_dir)
 
     if (
         not completion_marker.is_file()
         or not path_csv.is_file()
         or not batch_csv.is_file()
         or not model_file.is_file()
+        or not metadata_file.is_file()
     ):
         return False
 

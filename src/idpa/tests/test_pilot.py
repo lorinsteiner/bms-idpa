@@ -25,7 +25,7 @@ def test_pilot_trains_every_seed_without_the_test_set(
     run_files = {
         f"K0_seed-{seed}{suffix}"
         for seed in seeds
-        for suffix in (".csv", "_batches.csv", ".pt")
+        for suffix in (".csv", "_batches.csv", ".pt", "_metadata.json", ".done")
     }
     # No summary.csv: its rows need test values.
     assert {path.name for path in (tmp_path / "pilot").iterdir()} == run_files | {

@@ -1,7 +1,10 @@
 from collections.abc import Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from enum import StrEnum
 from pathlib import Path
+
+import torch
 
 from idpa.lib.ai.neuralnetwork.variant import Variant
 
@@ -95,3 +98,18 @@ class RunResult:
 class SavedRunPaths:
     run_csv: Path
     summary_csv: Path
+
+
+@dataclass(frozen=True)
+class RunMetadata:
+    """Configuration, Git revision and UTC start time of one training run."""
+
+    experiment: ExperimentType
+    variant_id: str
+    variant: Variant
+    seed: int
+    epochs: int
+    batch_size: int
+    device: torch.device
+    git_commit_hash: str
+    timestamp: datetime

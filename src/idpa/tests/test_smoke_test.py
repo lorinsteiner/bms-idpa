@@ -31,6 +31,8 @@ def test_smoke_test_writes_output_of_every_step(smoke_dirs: tuple[Path, Path]) -
         f"{RUN_NAME}.csv",
         f"{RUN_NAME}_batches.csv",
         f"{RUN_NAME}.pt",
+        f"{RUN_NAME}_metadata.json",
+        f"{RUN_NAME}.done",
         f"{RUN_NAME}_learning_curves.svg",
         f"{RUN_NAME}_learning_curves.png",
         f"{RUN_NAME}_most_changed_batches.svg",
