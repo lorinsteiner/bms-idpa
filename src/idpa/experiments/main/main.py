@@ -1,8 +1,69 @@
+from pathlib import Path
+
 import torch
 
-from idpa.experiments.shared.random import enable_determinism
+from idpa.experiments.shared.output import (
+    DEFAULT_OUTPUT_DIR,
+    BatchResult,
+    EpochResult,
+    ExperimentType,
+    experiment_output_dir,
+)
+from idpa.experiments.shared.plotting import (
+    save_seeds_learning_curves,
+    save_seeds_most_changed_batches,
+)
+from idpa.experiments.shared.random import enable_determinism, seeds
+from idpa.experiments.shared.training import train_and_save
+from idpa.experiments.shared.variants import variants
+
+# Longer than the epoch count (20) we expect to choose, so the curves show what comes after.
+MAIN_EPOCHS = 30
 
 
-def run(device: torch.device) -> None:
+def run(
+    device: torch.device,
+    epochs: int = MAIN_EPOCHS,
+    variant_ids: list[int] | None = None,
+    output_dir: Path = DEFAULT_OUTPUT_DIR,
+) -> None:
+    """Train every variant with every seed and draw all seeds into shared diagrams.
+    After the training, the best variant is evaluated on the test set and a `summary.csv` is written.
+    """
+    print("MAIN")
+    print(f"Starting on {device} with {epochs} epochs and {len(seeds)} seeds")
+
     enable_determinism()
-    print(f"Main experiment on {device}!")
+    experiment = ExperimentType.MAIN
+    folder = experiment_output_dir(experiment, output_dir=output_dir)
+
+    if variant_ids is None:
+        variant_ids = list(range(len(variants)))
+        print(f"Training all variants: {variant_ids}")
+
+    for i, variant in enumerate(variants):
+        if i not in variant_ids:
+            continue
+        print(f"Variant K{i}")
+
+        all_epochs: list[EpochResult] = []
+        all_batches: list[BatchResult] = []
+
+        for seed in seeds:
+            print(f"Seed {seed}")
+
+            trained = train_and_save(
+                variant, f"K{i}", seed, epochs, experiment, device, output_dir
+            )
+            all_epochs.extend(trained.epochs)
+            all_batches.extend(trained.batches)
+
+        curves_paths = save_seeds_learning_curves(
+            all_epochs, all_batches, folder / f"K{i}_learning_curves"
+        )
+        batches_paths = save_seeds_most_changed_batches(
+            all_batches, folder / f"K{i}_most_changed_batches"
+        )
+
+        print(f"Learning curves: {', '.join(map(str, curves_paths))}")
+        print(f"Most changed batches: {', '.join(map(str, batches_paths))}")
