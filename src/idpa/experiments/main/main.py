@@ -7,14 +7,17 @@ from idpa.experiments.shared.output import (
     BatchResult,
     EpochResult,
     ExperimentType,
+    batches_csv_path,
     experiment_output_dir,
+    run_csv_path,
 )
+from idpa.experiments.shared.output.results import load_run_batches, load_run_epochs
 from idpa.experiments.shared.plotting import (
     save_seeds_learning_curves,
     save_seeds_most_changed_batches,
 )
 from idpa.experiments.shared.random import enable_determinism, seeds
-from idpa.experiments.shared.training import train_and_save
+from idpa.experiments.shared.training import is_run_finished, train_and_save
 from idpa.experiments.shared.variants import variants
 
 # Longer than the epoch count (20) we expect to choose, so the curves show what comes after.
@@ -52,11 +55,29 @@ def run(
         for seed in seeds:
             print(f"Seed {seed}")
 
-            trained = train_and_save(
-                variant, f"K{i}", seed, epochs, experiment, device, output_dir
-            )
-            all_epochs.extend(trained.epochs)
-            all_batches.extend(trained.batches)
+            if is_run_finished(experiment, f"K{i}", seed, epochs, output_dir):
+                print(f"Run K{i} seed {seed} already finished, skipping.")
+                all_epochs.extend(
+                    load_run_epochs(
+                        run_csv_path(experiment, f"K{i}", seed, output_dir=output_dir)
+                    )
+                )
+                all_batches.extend(
+                    load_run_batches(
+                        batches_csv_path(
+                            experiment, f"K{i}", seed, output_dir=output_dir
+                        )
+                    )
+                )
+
+            else:
+                print(f"Run K{i} seed {seed} not finished, training now.")
+
+                trained = train_and_save(
+                    variant, f"K{i}", seed, epochs, experiment, device, output_dir
+                )
+                all_epochs.extend(trained.epochs)
+                all_batches.extend(trained.batches)
 
         curves_paths = save_seeds_learning_curves(
             all_epochs, all_batches, folder / f"K{i}_learning_curves"

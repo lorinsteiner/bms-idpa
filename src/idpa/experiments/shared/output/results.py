@@ -217,3 +217,25 @@ def load_run_epochs(path: Path) -> list[EpochResult]:
         results.append(epoch_result)
 
     return results
+
+
+def load_run_batches(path: Path) -> list[BatchResult]:
+    """Read a batch CSV written by `save_run_batches` back into `BatchResult` rows.
+
+    The CSV holds every value as text, so each column is converted back to its type.
+    """
+    rows = read_csv(path)
+    results: list[BatchResult] = []
+
+    for row in rows:
+        batch_result = BatchResult(
+            variant=row["variant"],
+            seed=int(row["seed"]),
+            epoch_index=int(row["epoch_index"]),
+            batch_index=int(row["batch_index"]),
+            train_loss=float(row["train_loss"]),
+            train_accuracy=float(row["train_accuracy"]),
+        )
+        results.append(batch_result)
+
+    return results
