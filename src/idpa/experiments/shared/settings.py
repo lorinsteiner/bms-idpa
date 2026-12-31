@@ -2,7 +2,7 @@ from enum import StrEnum
 
 import torch
 
-# Fixed after the pilot and before the main study, see docs/pilot.md.
+# Fixed after the pilot and before the main study, see docs/experiments/pilot.md.
 # Every configuration uses the same values.
 EPOCHS = 20
 TARGET_VALIDATION_ACCURACY = 0.88

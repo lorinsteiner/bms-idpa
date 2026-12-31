@@ -17,7 +17,7 @@ Decided on 28 December 2026, before the main study. Both values apply to all con
 | Epochs          | 20                       |
 | Target accuracy | 88 % validation accuracy |
 
-[`settings.py`](../src/idpa/experiments/shared/settings.py) defines both values in code.
+[`settings.py`](../../src/idpa/experiments/shared/settings.py) defines both values in code.
 
 ## Setup
 

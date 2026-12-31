@@ -13,7 +13,7 @@ For further information about the project, see [about.md](docs/about.md).
 
 ## Experiments
 
-See [docs/experiments.md](docs/experiments.md) for detailed information about the experiments we conducted.
+See [docs/experiments/experiments.md](docs/experiments/experiments.md) for detailed information about the experiments we conducted.
 
 ## Development setup
 
