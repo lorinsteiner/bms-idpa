@@ -1,0 +1,3 @@
+| variant   |   test_accuracy_mean |   test_accuracy_median |   test_accuracy_std |   test_accuracy_min |   test_accuracy_max |   epochs_to_target_mean |   runs_reaching_target |   runs |   test_accuracy_range |   test_accuracy_diff_to_k0 |
+|:----------|---------------------:|-----------------------:|--------------------:|--------------------:|--------------------:|------------------------:|-----------------------:|-------:|----------------------:|---------------------------:|
+| K0        |               0.8810 |                 0.8810 |                 nan |              0.8810 |              0.8810 |                     nan |                      0 |      1 |                0.0000 |                     0.0000 |

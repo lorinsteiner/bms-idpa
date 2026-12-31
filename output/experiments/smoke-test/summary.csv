@@ -1,0 +1,2 @@
+variant,seed,best_validation_epoch,best_validation_accuracy,epochs_to_target_validation,test_loss,test_accuracy
+K0,6137782349153105191,9,0.884,,0.3266625493645668,0.881
