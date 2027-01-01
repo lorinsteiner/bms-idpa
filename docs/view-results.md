@@ -26,5 +26,4 @@ To redraw the main experiment plots, rerun `uv run idpa main` with the same epoc
 Use `--epochs <count>` to specify it. The command reuses completed runs and retrains missing or incomplete runs.
 Add `--overwrite` to retrain completed runs and replace their results.
 
-Run `uv run idpa main --evaluate` to regenerate the main experiment summary.
-The smoke test regenerates its summary automatically. The pilot produces no summary.
+The smoke test regenerates its summary automatically. The pilot produces no summary. The main experiment produces no summary yet.
